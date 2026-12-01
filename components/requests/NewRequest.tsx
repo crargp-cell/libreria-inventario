@@ -75,8 +75,9 @@ export function NewRequest({ token, onSent, direct = false }: { token: string; o
     return () => clearTimeout(timer);
   }, [token, query, onlyAvailable, page, version]);
 
+  // El último producto agregado queda arriba, a la vista, sin tener que desplazarse
   const add = (item: CatalogItem) =>
-    setLines((prev) => (prev.some((l) => l.item.id === item.id) ? prev : [...prev, { item, quantity: '1', byPack: false }]));
+    setLines((prev) => (prev.some((l) => l.item.id === item.id) ? prev : [{ item, quantity: '1', byPack: false }, ...prev]));
   const update = (id: string, patch: Partial<Line>) => setLines((prev) => prev.map((l) => (l.item.id === id ? { ...l, ...patch } : l)));
   const remove = (id: string) => setLines((prev) => prev.filter((l) => l.item.id !== id));
   const short = (l: Line) => direct && l.item.stock !== undefined && unitsOf(l) > l.item.stock;
