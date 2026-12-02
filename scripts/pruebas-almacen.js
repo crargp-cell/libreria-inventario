@@ -300,6 +300,31 @@ function moneyKeys(value, path = '', found = []) {
     check('El vendedor no ve las órdenes internas', (await req('GET', `/api/requests/${ord.json.id}`, T.v1)).status === 404);
     check('La solicitud del vendedor sigue naciendo pendiente', (await req('POST', '/api/requests', T.v1, { items: [{ inventoryItemId: item, quantity: 1 }] })).json.status === 'pending');
     check('El encargado sigue sin crear órdenes', (await req('POST', '/api/requests', T.enc, { items: [{ inventoryItemId: item, quantity: 1 }] })).status === 403);
+
+    // ---------- Códigos de barras y descarga en Excel ----------
+    S('Códigos de barras y exportación a Excel');
+    const XLSX = require('xlsx');
+    const codes = { barcode: '071815063375', boxBarcode: '4026700334067/4026700127423', factoryCode: '00125' };
+    const bc = await req('POST', '/api/inventory', T.sa, { code: `BAR-${run}`, name: `=Prueba código ${run}`, categoryId: cat.id, quantity: 3, unitPrice: 2, ...codes });
+    check('Se guardan los códigos como texto, con ceros iniciales', bc.status === 201 && bc.json.barcode === codes.barcode && bc.json.factoryCode === '00125');
+    check('Un código enviado como número se rechaza', (await req('PATCH', `/api/inventory/${bc.json.id}`, T.sa, { barcode: 71815063375 })).status === 400);
+    check('Se encuentra al escanear el código', (await req('GET', `/api/inventory?q=${codes.barcode}`, T.sa)).json.items.some((i) => i.id === bc.json.id) && (await req('GET', '/api/catalog?q=4026700127423', T.v1)).json.items.some((i) => i.id === bc.json.id));
+    const download = async (token) => {
+      const res = await fetch(B + '/api/inventory/export', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!res.ok) return { status: res.status };
+      const sheet = XLSX.read(Buffer.from(await res.arrayBuffer()), { type: 'buffer', cellNF: true }).Sheets.ALMACEN;
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      const r = rows.findIndex((x) => x.includes(`=Prueba código ${run}`));
+      const cell = (name) => sheet[XLSX.utils.encode_cell({ r, c: rows[0].indexOf(name) })];
+      return { status: res.status, disposition: res.headers.get('content-disposition'), header: rows[0], total: rows.length - 1, cell };
+    };
+    const xa = await download(T.sa);
+    check('El superadmin descarga el inventario completo', xa.status === 200 && /inventario-\d{4}-\d{2}-\d{2}\.xlsx/.test(xa.disposition) && xa.total === (await prisma.inventoryItem.count()));
+    check('En el Excel los códigos siguen siendo texto exacto', ['CODIGO DE BARRA DE PRODUCTO', 'CODIGO DE BARRA DE CAJA', 'CODIGO PRODUCTO'].map((h) => xa.cell(h)).every((c) => c?.t === 's') && xa.cell('CODIGO DE BARRA DE PRODUCTO').v === codes.barcode && xa.cell('CODIGO PRODUCTO').v === '00125');
+    check('Un nombre que empieza con "=" no se vuelve fórmula', xa.cell('DESCRIPCION').t === 's' && !xa.cell('DESCRIPCION').f);
+    const xe = await download(T.enc);
+    check('El encargado descarga sin precios', xe.status === 200 && !xe.header.some((h) => /PRECIO/.test(h)) && xa.header.some((h) => /PRECIO/.test(h)));
+    check('Vendedor (403) y sin sesión (401) no descargan', (await download(T.v1)).status === 403 && (await download()).status === 401);
   } catch (e) {
     console.error('EXCEPCIÓN', e);
     check('excepción: ' + e.message, false);

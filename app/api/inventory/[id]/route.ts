@@ -4,7 +4,7 @@ import { verifyTokenFresh } from '@/lib/auth/session';
 import { auditActions } from '@/lib/audit';
 import { toInt, toMoney, toText, toImage, stockStatus } from '@/lib/validate';
 import { readJson } from '@/lib/http';
-import { ATTRIBUTE_FIELDS } from '@/lib/products';
+import { ATTRIBUTE_FIELDS, CODE_FIELDS } from '@/lib/products';
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -55,7 +55,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (body.image && !v) return fail('Invalid image');
       updateData.image = v;
     }
-    for (const field of ATTRIBUTE_FIELDS) {
+    for (const field of [...ATTRIBUTE_FIELDS, ...CODE_FIELDS]) {
       if (body[field] === undefined) continue;
       const v = body[field] ? toText(body[field], 80) : null;
       if (body[field] && !v) return fail(`Invalid ${field}`);

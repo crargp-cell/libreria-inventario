@@ -1,7 +1,8 @@
 'use client';
 
 // Gráficas de reportes. Se cargan con import dinámico: recharts pesa ~110 KB (gzip) y solo
-// hace falta en la página de reportes.
+// hace falta en la página de reportes. Sin animación de recharts: al imprimir a PDF los gráficos
+// se redibujan y una animación a medias saldría en blanco.
 import { useId } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
@@ -49,8 +50,8 @@ export function DispatchChart({ data }: { data: { date: string; venta: number; r
         <YAxis tick={TICK} tickLine={false} axisLine={false} width={40} allowDecimals={false} />
         <Tooltip cursor={{ fill: GRID, fillOpacity: 0.6 }} content={<ChartTooltip title={shortDate} />} />
         <Legend />
-        <Bar dataKey="venta" name="Salida a venta" stackId="u" fill={BLUE} maxBarSize={36} animationDuration={700} />
-        <Bar dataKey="reposicion" name="Salida a reposición" stackId="u" fill={VIOLET} radius={[6, 6, 0, 0]} maxBarSize={36} animationDuration={700} />
+        <Bar dataKey="venta" name="Salida a venta" stackId="u" fill={BLUE} maxBarSize={36} isAnimationActive={false} />
+        <Bar dataKey="reposicion" name="Salida a reposición" stackId="u" fill={VIOLET} radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -72,7 +73,7 @@ export function CategoryBarChart({ data }: { data: { name: string; units: number
         <XAxis type="number" tick={TICK} tickLine={false} axisLine={false} allowDecimals={false} />
         <YAxis type="category" dataKey="name" tick={{ ...TICK, fill: NAVY }} tickLine={false} axisLine={false} width={96} />
         <Tooltip cursor={{ fill: GRID, fillOpacity: 0.6 }} content={<ChartTooltip />} />
-        <Bar dataKey="units" name="Unidades" fill={`url(#cat-${gid})`} radius={[2, 8, 8, 2]} maxBarSize={26} animationDuration={800} />
+        <Bar dataKey="units" name="Unidades" fill={`url(#cat-${gid})`} radius={[2, 8, 8, 2]} maxBarSize={26} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -87,7 +88,7 @@ export function StockPieChart({ data }: { data: { name: string; value: number; c
           <PieChart>
             <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={68} outerRadius={100}
               paddingAngle={data.filter((d) => d.value > 0).length > 1 ? 3 : 0} cornerRadius={8} stroke="none"
-              startAngle={90} endAngle={-270} animationDuration={900}>
+              startAngle={90} endAngle={-270} isAnimationActive={false}>
               {data.map((entry, i) => <Cell key={i} fill={entry.color} />)}
             </Pie>
           </PieChart>

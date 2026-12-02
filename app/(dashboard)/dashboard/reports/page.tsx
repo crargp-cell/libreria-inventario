@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useAuth } from '@/lib/auth/context';
 import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { TableSkeleton } from '@/components/ui/TableSkeleton';
 import { api } from '@/lib/client';
@@ -79,18 +80,34 @@ export default function ReportsPage() {
       .finally(() => setIsLoading(false));
   }, [token, days]);
 
+  // El navegador genera el PDF ("Guardar como PDF"); el título de la página es el nombre sugerido del archivo
+  const exportPdf = () => {
+    const title = document.title;
+    document.title = `Reporte de almacen ${localDay(0)}`;
+    document.documentElement.classList.add('imprimiendo');
+    window.addEventListener('afterprint', () => {
+      document.title = title;
+      document.documentElement.classList.remove('imprimiendo');
+    }, { once: true });
+    // Da tiempo a que los gráficos se redibujen al ancho de la hoja
+    setTimeout(() => window.print(), 600);
+  };
+
   const header = (
     <div className="mb-6 sm:mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 className="text-2xl sm:text-4xl font-bold text-[#0B1B4D] mb-1">Reportes</h1>
         <p className="text-gray-600">Existencias, solicitudes y salidas del almacén</p>
       </div>
-      <select aria-label="Periodo del reporte" value={days} onChange={(e) => setDays(parseInt(e.target.value))}
-        className="min-h-11 px-4 py-2 border-2 border-gray-300 rounded-lg bg-white focus:outline-none focus:border-[#1D4ED8]">
-        <option value={7}>Últimos 7 días</option>
-        <option value={30}>Últimos 30 días</option>
-        <option value={90}>Últimos 90 días</option>
-      </select>
+      <div className="flex flex-wrap gap-2 print:hidden">
+        <select aria-label="Periodo del reporte" value={days} onChange={(e) => setDays(parseInt(e.target.value))}
+          className="min-h-11 px-4 py-2 border-2 border-gray-300 rounded-lg bg-white focus:outline-none focus:border-[#1D4ED8]">
+          <option value={7}>Últimos 7 días</option>
+          <option value={30}>Últimos 30 días</option>
+          <option value={90}>Últimos 90 días</option>
+        </select>
+        <Button onClick={exportPdf} disabled={isLoading || !stats}>Exportar a PDF</Button>
+      </div>
     </div>
   );
 
@@ -120,6 +137,9 @@ export default function ReportsPage() {
   return (
     <div>
       {header}
+      <p className="mb-4 hidden text-sm text-gray-700 print:block">
+        Tu Librería Líder · Periodo: últimos {days} días · Generado el {new Date().toLocaleString('es-BO')}
+      </p>
       <div className="stagger grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
         <KpiCard label="Unidades despachadas" value={num(totalUnits)} icon={<IconBarChart />} tone="blue" delta={pct(totalUnits, d.previousUnits)} />
         <KpiCard label="Salidas a venta" value={num(d.venta)} icon={<IconShoppingCart />} tone="navy" hint="unidades" />
@@ -135,7 +155,7 @@ export default function ReportsPage() {
 
       <Card title="Salidas por día" className="mb-4 sm:mb-6">{totalUnits > 0 ? <DispatchChart data={daily} /> : empty}</Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+      <div className="reporte-graficos grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <Card title="Productos más despachados">
           {d.topProducts.length ? <Ranking rows={d.topProducts.map((p) => ({ key: p.id, title: p.name, subtitle: p.code, value: p.quantity }))} /> : empty}
         </Card>

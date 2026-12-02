@@ -1,6 +1,9 @@
 // Atributos de producto que distinguen variantes (la marca no cuenta para agrupar).
 export const ATTRIBUTE_FIELDS = ['genericName', 'color', 'size', 'model', 'presentation'] as const;
 
+/** Códigos del producto: siempre texto, nunca números. */
+export const CODE_FIELDS = ['barcode', 'boxBarcode', 'factoryCode'] as const;
+
 export interface ProductAttributes {
   color?: string | null;
   size?: string | null;

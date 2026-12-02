@@ -5,7 +5,7 @@ import { auditActions } from '@/lib/audit';
 import { toInt, toMoney, toText, toImage, stockStatus } from '@/lib/validate';
 import { readJson } from '@/lib/http';
 import { MONEY, STAFF, has } from '@/lib/auth/roles';
-import { ATTRIBUTE_FIELDS } from '@/lib/products';
+import { ATTRIBUTE_FIELDS, CODE_FIELDS } from '@/lib/products';
 
 export async function GET(req: NextRequest) {
   try {
@@ -50,6 +50,9 @@ export async function GET(req: NextRequest) {
         OR: [
           { name: { contains: w, mode: 'insensitive' } },
           { code: { contains: w, mode: 'insensitive' } },
+          { barcode: { contains: w, mode: 'insensitive' } },
+          { boxBarcode: { contains: w, mode: 'insensitive' } },
+          { factoryCode: { contains: w, mode: 'insensitive' } },
           { supplier: { contains: w, mode: 'insensitive' } },
           { genericName: { contains: w, mode: 'insensitive' } },
           { color: { contains: w, mode: 'insensitive' } },
@@ -127,7 +130,7 @@ export async function POST(req: NextRequest) {
     const supplier = body.supplier ? toText(body.supplier, 120) : null;
     const image = body.image ? toImage(body.image) : null;
     const attributes: Record<string, string | null> = {};
-    for (const field of ATTRIBUTE_FIELDS) {
+    for (const field of [...ATTRIBUTE_FIELDS, ...CODE_FIELDS]) {
       attributes[field] = body[field] ? toText(body[field], 80) : null;
       if (body[field] && !attributes[field]) {
         return NextResponse.json({ error: `Invalid ${field}` }, { status: 400 });

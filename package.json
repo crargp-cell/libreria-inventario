@@ -15,6 +15,7 @@
     "db:import": "node -r tsx prisma/import-products.ts",
     "db:import-productos": "node -r tsx prisma/import-productos.ts",
     "db:import-lider": "node -r tsx prisma/import-inventario-lider.ts",
+    "db:import-almacen": "node -r tsx prisma/import-almacen.ts",
     "db:studio": "prisma studio"
   },
   "prisma": {

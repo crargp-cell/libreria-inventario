@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     const having: Prisma.Sql[] = [];
     for (const word of searchWords(searchParams.get('q'))) {
       const like = `%${word.replace(/[\\%_]/g, '\\$&')}%`;
-      having.push(Prisma.sql`bool_or(concat_ws(' ', i.name, i."genericName", i.code, i.supplier, i.color, i.size, i.model, i.presentation) ILIKE ${like})`);
+      having.push(Prisma.sql`bool_or(concat_ws(' ', i.name, i."genericName", i.code, i.barcode, i."boxBarcode", i."factoryCode", i.supplier, i.color, i.size, i.model, i.presentation) ILIKE ${like})`);
     }
     const categoryId = searchParams.get('categoryId');
     if (categoryId) having.push(Prisma.sql`bool_or(i."categoryId" = ${categoryId})`);

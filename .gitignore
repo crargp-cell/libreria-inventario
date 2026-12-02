@@ -50,7 +50,8 @@ prisma/prisma/
 
 # datos del negocio y temporales: no se suben al repositorio
 /PRODUCTOS.xlsx
-/INVENTARIO LIDER*.xlsx
+/INVENTARIO*.xlsx
+/docs/*.xlsx
 /docs/*.csv
 .~lock.*
 /.claude/

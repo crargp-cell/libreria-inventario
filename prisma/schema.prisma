@@ -76,6 +76,10 @@ model InventoryItem {
   minStockLevel Int      @default(10)
   unitPrice     Float
   supplier      String?  // marca / fabricante
+  // Códigos siempre como TEXTO: como número se pierden ceros iniciales y Excel los muestra en notación científica
+  barcode       String?  // código de barras del producto
+  boxBarcode    String?  // código de barras de la caja
+  factoryCode   String?  // código del producto según el fabricante
   // Atributos del inventario generalizado: agrupan productos equivalentes sin importar la marca
   genericName   String?  // p. ej. "Bolígrafo"
   color         String?
@@ -97,6 +101,8 @@ model InventoryItem {
   @@index([categoryId])
   @@index([code])
   @@index([status])
+  @@index([barcode])
+  @@index([boxBarcode])
 }
 
 // ============================================

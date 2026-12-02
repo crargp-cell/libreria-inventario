@@ -207,6 +207,38 @@ input:-webkit-autofill:focus {
   animation: fade-in 260ms var(--ease-out) backwards;
 }
 
+/* ---------- Impresión / exportar a PDF ---------- */
+@page { size: A4 portrait; margin: 12mm; }
+
+@media print {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html, body { background: #fff !important; }
+  /* Fuera la navegación; el contenido deja de ser una zona con desplazamiento para que salga completo */
+  aside, header, nav, .sr-only { display: none !important; }
+  body div.h-dvh { display: block !important; height: auto !important; overflow: visible !important; }
+  body div.h-dvh > div { display: block !important; }
+  main#contenido { overflow: visible !important; padding: 0 !important; }
+  /* Tarjetas y gráficos no se parten entre dos hojas */
+  main#contenido .rounded-xl, main#contenido .rounded-2xl, .recharts-wrapper { break-inside: avoid; box-shadow: none !important; }
+}
+
+/* Al exportar, la página toma el ancho de una hoja A4 ANTES de imprimir para que los gráficos
+   se redibujen a ese tamaño. (No limitar .recharts-wrapper: su contenedor mide 0 y quedarían en blanco.) */
+html.imprimiendo main#contenido > div { width: 700px; max-width: 700px; }
+html.imprimiendo .reporte-graficos { grid-template-columns: minmax(0, 1fr) !important; }
+/* Sin esto, la tarjeta que ocupa dos columnas crearía una segunda columna */
+html.imprimiendo .reporte-graficos > * { grid-column: 1 / -1 !important; }
+@media print {
+  main#contenido > div { width: 700px; max-width: 700px; margin: 0 auto; }
+  .reporte-graficos { grid-template-columns: minmax(0, 1fr) !important; }
+  .reporte-graficos > * { grid-column: 1 / -1 !important; }
+}
+
 /* Movimiento reducido: se conserva el fundido, se quita el desplazamiento */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

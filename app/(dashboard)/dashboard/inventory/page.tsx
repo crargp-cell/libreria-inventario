@@ -27,6 +27,9 @@ interface InventoryItem {
   minStockLevel: number;
   unitPrice?: number; // solo llega a quien puede ver precios
   supplier?: string | null;
+  barcode?: string | null;
+  boxBarcode?: string | null;
+  factoryCode?: string | null;
   genericName?: string | null;
   color?: string | null;
   size?: string | null;
@@ -70,6 +73,9 @@ export default function InventoryPage() {
     minStockLevel: '',
     unitPrice: '',
     supplier: '',
+    barcode: '',
+    boxBarcode: '',
+    factoryCode: '',
     genericName: '',
     color: '',
     size: '',
@@ -154,6 +160,26 @@ export default function InventoryPage() {
     }
   };
 
+  const [downloading, setDownloading] = useState(false);
+  const downloadExcel = async () => {
+    if (!token) return;
+    setDownloading(true);
+    try {
+      const response = await fetch('/api/inventory/export', { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) throw new Error();
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = response.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1] || 'inventario.xlsx';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      notify('No se pudo descargar el inventario', 'error');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const handleAddItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
@@ -189,6 +215,9 @@ export default function InventoryPage() {
           minStockLevel: '',
           unitPrice: '',
           supplier: '',
+          barcode: '',
+          boxBarcode: '',
+          factoryCode: '',
           genericName: '',
           color: '',
           size: '',
@@ -262,6 +291,9 @@ export default function InventoryPage() {
           minStockLevel: parseInt(formData.minStockLevel),
           unitPrice: parseFloat(formData.unitPrice),
           supplier: formData.supplier,
+          barcode: formData.barcode,
+          boxBarcode: formData.boxBarcode,
+          factoryCode: formData.factoryCode,
           genericName: formData.genericName,
           color: formData.color,
           size: formData.size,
@@ -283,6 +315,9 @@ export default function InventoryPage() {
           minStockLevel: '',
           unitPrice: '',
           supplier: '',
+          barcode: '',
+          boxBarcode: '',
+          factoryCode: '',
           genericName: '',
           color: '',
           size: '',
@@ -320,16 +355,19 @@ export default function InventoryPage() {
           <h1 className="text-2xl sm:text-4xl font-bold text-[#0B1B4D] mb-1">Gestión de Inventario</h1>
           <p className="text-gray-600">Administra tu catálogo de productos</p>
         </div>
-        {canEdit && view === 'detail' && (
         <div className="flex flex-wrap gap-2">
+        <Button onClick={downloadExcel} variant="secondary" isLoading={downloading}>
+          Descargar Excel
+        </Button>
+        {canEdit && view === 'detail' && (<>
 <Button onClick={() => setShowForm(!showForm)} variant="primary">
           {showForm ? 'Cancelar' : '+ Agregar Producto'}
         </Button>
 <Button onClick={() => setShowCategoriesModal(true)} variant="secondary">
           Gestionar Categorías
         </Button>
+        </>)}
         </div>
-        )}
       </div>
 
       <div className="mb-5 inline-flex rounded-xl border border-blue-100 bg-white p-1" role="tablist" aria-label="Modalidad de inventario">
@@ -351,7 +389,7 @@ export default function InventoryPage() {
             <label htmlFor="inventory-f1" className="block text-sm font-semibold text-black mb-2">Buscar Producto</label>
             <input id="inventory-f1"
               type="text"
-              placeholder="Buscar por código, nombre, marca o color..."
+              placeholder="Buscar o escanear: código de barras, nombre, marca o color..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full px-4 py-2 border text-black border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
@@ -439,6 +477,27 @@ export default function InventoryPage() {
                   ))}
                 </select>
               </div>
+              <Input
+                label="Código de barras del producto"
+                maxLength={80}
+                autoComplete="off"
+                value={formData.barcode}
+                onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+              />
+              <Input
+                label="Código de barras de la caja"
+                maxLength={80}
+                autoComplete="off"
+                value={formData.boxBarcode}
+                onChange={(e) => setFormData({ ...formData, boxBarcode: e.target.value })}
+              />
+              <Input
+                label="Código de fabricante"
+                maxLength={80}
+                autoComplete="off"
+                value={formData.factoryCode}
+                onChange={(e) => setFormData({ ...formData, factoryCode: e.target.value })}
+              />
               <Input
                 label="Marca"
                 placeholder="Ej.: Bic"
@@ -586,6 +645,27 @@ export default function InventoryPage() {
                   </select>
                 </div>
                 <Input
+                  label="Código de barras del producto"
+                  maxLength={80}
+                  autoComplete="off"
+                  value={formData.barcode}
+                  onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+                />
+                <Input
+                  label="Código de barras de la caja"
+                  maxLength={80}
+                  autoComplete="off"
+                  value={formData.boxBarcode}
+                  onChange={(e) => setFormData({ ...formData, boxBarcode: e.target.value })}
+                />
+                <Input
+                  label="Código de fabricante"
+                  maxLength={80}
+                  autoComplete="off"
+                  value={formData.factoryCode}
+                  onChange={(e) => setFormData({ ...formData, factoryCode: e.target.value })}
+                />
+                <Input
                   label="Marca"
                   placeholder="Ej.: Bic"
                   maxLength={80}
@@ -715,7 +795,12 @@ export default function InventoryPage() {
                 {filteredItems.length > 0 ? (
                   filteredItems.map((item, idx) => (
                     <tr key={item.id} className="border-b border-gray-100 hover:bg-blue-50 transition-colors">
-                      <td data-label="Código" className="py-4 px-4 text-sm font-semibold text-[#1D4ED8]">{item.code}</td>
+                      <td data-label="Código" className="py-4 px-4 text-sm font-semibold text-[#1D4ED8]">
+                        <div>
+                          {item.code}
+                          {item.barcode && item.barcode !== item.code && <span className="block text-xs font-normal text-gray-500 tabular">{item.barcode}</span>}
+                        </div>
+                      </td>
                       <td data-label="Imagen" className={`py-4 px-4 ${item.image ? '' : 'stack-skip'}`}>
                         {item.image ? (
                           <img loading="lazy" decoding="async"
@@ -763,6 +848,9 @@ export default function InventoryPage() {
                               minStockLevel: item.minStockLevel.toString(),
                               unitPrice: String(item.unitPrice ?? ''),
                               supplier: item.supplier || '',
+                              barcode: item.barcode || '',
+                              boxBarcode: item.boxBarcode || '',
+                              factoryCode: item.factoryCode || '',
                               genericName: item.genericName || '',
                               color: item.color || '',
                               size: item.size || '',

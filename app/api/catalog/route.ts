@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     const words = searchWords(searchParams.get('q'));
     if (words.length) {
       where.AND = words.map((w) => ({
-        OR: ['name', 'code', 'supplier', 'genericName', 'color', 'size', 'model', 'presentation', 'description'].map((f) => ({
+        OR: ['name', 'code', 'barcode', 'boxBarcode', 'factoryCode', 'supplier', 'genericName', 'color', 'size', 'model', 'presentation', 'description'].map((f) => ({
           [f]: { contains: w, mode: 'insensitive' },
         })),
       }));
