@@ -20,9 +20,9 @@ export async function GET(req: NextRequest) {
 
     const [totalItems, lowStockItems, outOfStockItems, byStatus, createdRequests, pendingEntries, inv, units, prevUnits, dispatchCount, daily, topProducts, byRequester, byCategory] =
       await Promise.all([
-        prisma.inventoryItem.count(),
-        prisma.inventoryItem.count({ where: { status: 'low_stock' } }),
-        prisma.inventoryItem.count({ where: { status: 'out_of_stock' } }),
+        prisma.inventoryItem.count({ where: { hidden: false } }),
+        prisma.inventoryItem.count({ where: { status: 'low_stock', hidden: false } }),
+        prisma.inventoryItem.count({ where: { status: 'out_of_stock', hidden: false } }),
         prisma.stockRequest.groupBy({ by: ['status'], _count: true }),
         // Las salidas directas no son pedidos de un vendedor
         prisma.$queryRaw<{ total: number }[]>`
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
           SELECT COALESCE(SUM(quantity * "unitPrice"), 0)::float AS value,
                  COALESCE(SUM(quantity), 0)::int AS units,
                  COUNT(*) FILTER (WHERE quantity > 0)::int AS "withStock"
-          FROM "InventoryItem"`,
+          FROM "InventoryItem" WHERE NOT hidden`,
         prisma.$queryRaw<{ type: string; units: number }[]>`
           SELECT d.type, COALESCE(SUM(di.quantity), 0)::int AS units
           FROM "DispatchItem" di JOIN "Dispatch" d ON d.id = di."dispatchId"

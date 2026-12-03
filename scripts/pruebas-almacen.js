@@ -325,6 +325,19 @@ function moneyKeys(value, path = '', found = []) {
     const xe = await download(T.enc);
     check('El encargado descarga sin precios', xe.status === 200 && !xe.header.some((h) => /PRECIO/.test(h)) && xa.header.some((h) => /PRECIO/.test(h)));
     check('Vendedor (403) y sin sesión (401) no descargan', (await download(T.v1)).status === 403 && (await download()).status === 401);
+
+    // ---------- Productos ocultos ----------
+    S('Productos ocultos');
+    const before3 = (await req('GET', '/api/reports/stats', T.sa)).json.inventory.totalItems;
+    await prisma.inventoryItem.update({ where: { id: bc.json.id }, data: { hidden: true } });
+    check('No aparece en inventario ni catálogo', !(await req('GET', `/api/inventory?q=${codes.barcode}`, T.sa)).json.items.length && !(await req('GET', `/api/catalog?q=${codes.barcode}`, T.v1)).json.items.length);
+    const grouped3 = (await req('GET', `/api/inventory/grouped?q=${codes.barcode}`, T.sa)).json;
+    check('Tampoco en el generalizado, los reportes ni la descarga', grouped3.total === 0 && (await req('GET', '/api/reports/stats', T.sa)).json.inventory.totalItems === before3 - 1 && (await download(T.sa)).total === xa.total - 1);
+    check('No se puede pedir ni sacar un producto oculto', (await req('POST', '/api/requests', T.v1, { items: [{ inventoryItemId: bc.json.id, quantity: 1 }] })).status === 404 && (await req('POST', '/api/requests/direct', T.sa, { type: 'venta', idempotencyKey: key(), items: [{ inventoryItemId: bc.json.id, quantity: 1 }] })).status === 404 && (await qty(bc.json.id)) === 3);
+    check('Ni cargarle una entrada', (await req('POST', '/api/restock', T.sa, { inventoryItemId: bc.json.id, quantityRequested: 1 })).status === 404);
+    const hist = pens[0];
+    await prisma.inventoryItem.update({ where: { id: hist.id }, data: { hidden: true } });
+    check('Su historial se conserva', (await req('GET', `/api/movements?take=100&q=${encodeURIComponent(run + ' Stabilo')}`, T.sa)).json.movements.some((m) => m.itemId === hist.id));
   } catch (e) {
     console.error('EXCEPCIÓN', e);
     check('excepción: ' + e.message, false);

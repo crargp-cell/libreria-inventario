@@ -12,6 +12,7 @@ export async function GET(req: NextRequest) {
     const user = await requireUser(req, STAFF);
     const prices = has(MONEY, user.role);
     const items = await prisma.inventoryItem.findMany({
+      where: { hidden: false },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       select: {
         code: true, barcode: true, boxBarcode: true, name: true, factoryCode: true, supplier: true, quantity: true,

@@ -47,13 +47,14 @@ export async function GET(req: NextRequest) {
                bool_and(btrim(coalesce(i."genericName", '')) <> '') AS grouped,
                json_agg(json_build_object('id', i.id, 'code', i.code, 'name', i.name, 'brand', i.supplier, 'quantity', i.quantity) ORDER BY i.supplier, i.code) AS members
         FROM "InventoryItem" i
+        WHERE NOT i.hidden
         GROUP BY 1
         ${havingSql}
         ORDER BY grouped DESC, product ASC, 1 ASC
         LIMIT ${take} OFFSET ${skip}`,
       prisma.$queryRaw<{ total: number }[]>`
         SELECT COUNT(*)::int AS total FROM (
-          SELECT ${key} FROM "InventoryItem" i GROUP BY 1 ${havingSql}
+          SELECT ${key} FROM "InventoryItem" i WHERE NOT i.hidden GROUP BY 1 ${havingSql}
         ) g`,
     ]);
 

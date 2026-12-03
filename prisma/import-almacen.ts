@@ -4,7 +4,7 @@
 //   npm run db:import-almacen -- --actualizar --apply    aplica en una sola transacción
 //
 //   --actualizar   actualiza los productos que coinciden y agrega los nuevos; los demás no se tocan
-//   --reemplazar   además elimina los que no están en el Excel (con historial: quedan en stock 0)
+//   --reemplazar   además elimina los que no están en el Excel (con historial: quedan en 0 y ocultos)
 //   --hosting      usa la base de .env.hosting en lugar de la local
 //
 // Los códigos de barras se guardan como TEXTO. Los casos dudosos no se adivinan: quedan en el reporte.
@@ -226,6 +226,7 @@ async function main() {
     quantity: r.stock ?? 0,
     unitsPerPack: r.unitsPerPack,
     packName: r.packName,
+    hidden: false,
     ...(r.price !== null ? { unitPrice: r.price } : {}),
   });
 
@@ -235,7 +236,7 @@ async function main() {
         for (let i = 0; i < removable.length; i += 2000) {
           await tx.inventoryItem.deleteMany({ where: { id: { in: removable.slice(i, i + 2000).map((d) => d.id) } } });
         }
-        await tx.inventoryItem.updateMany({ where: { id: { in: withHistory.map((d) => d.id) } }, data: { quantity: 0, status: 'out_of_stock' } });
+        await tx.inventoryItem.updateMany({ where: { id: { in: withHistory.map((d) => d.id) } }, data: { quantity: 0, status: 'out_of_stock', hidden: true } });
       }
       for (const r of updates) {
         const current = match.get(r.line)!;

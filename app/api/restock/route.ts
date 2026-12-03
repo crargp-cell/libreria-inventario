@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
       where: { id: inventoryItemId },
     });
 
-    if (!item) {
+    if (!item || item.hidden) {
       return NextResponse.json(
         { error: 'Inventory item not found' },
         { status: 404 }

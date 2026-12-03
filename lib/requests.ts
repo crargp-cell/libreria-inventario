@@ -82,7 +82,7 @@ async function productLines(items: any) {
     wanted.set(line.inventoryItemId, (wanted.get(line.inventoryItemId) || 0) + quantity);
   }
   const products = await prisma.inventoryItem.findMany({
-    where: { id: { in: [...wanted.keys()] } },
+    where: { id: { in: [...wanted.keys()] }, hidden: false },
     select: { id: true, name: true, code: true, supplier: true, color: true, size: true, model: true, presentation: true },
   });
   if (products.length !== wanted.size) throw new HttpError(404, 'Algunos productos no existen');

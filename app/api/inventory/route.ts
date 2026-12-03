@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     const take = Math.min(100, Math.max(1, parseInt(searchParams.get('take') || '20') || 20));
 
     // Construir filtro
-    const where: any = {};
+    const where: any = { hidden: false };
     if (categoryId) where.categoryId = categoryId;
     if (status) where.status = status;
     if (searchParams.get('inStock') === '1') where.quantity = { gt: 0 };

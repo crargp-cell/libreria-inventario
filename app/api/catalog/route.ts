@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const { skip, take } = pageParams(searchParams, 20, 50);
 
-    const where: any = {};
+    const where: any = { hidden: false };
     const categoryId = searchParams.get('categoryId');
     if (categoryId) where.categoryId = categoryId;
     if (searchParams.get('available') === '1') where.quantity = { gt: 0 };

@@ -88,6 +88,8 @@ model InventoryItem {
   presentation  String?
   status        String   @default("in_stock") // in_stock | low_stock | out_of_stock
   lastRestocked DateTime?
+  // Fuera del catálogo: no aparece en inventario, pedidos ni reportes de existencias; su historial se conserva
+  hidden        Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
