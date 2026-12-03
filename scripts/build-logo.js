@@ -3,6 +3,12 @@
 // (altura de mayúscula H, grosor vertical S, grosor horizontal a) y comparten la línea base y=0 de su grupo.
 const fs = require('fs');
 const path = require('path');
+
+// Los logos de public/ son ahora los SVG corregidos a mano: regenerarlos los pisaría
+if (!process.argv.includes('--force')) {
+  console.log('No se cambió nada. Los logos actuales fueron corregidos a mano; usa --force para regenerarlos.');
+  process.exit(0);
+}
 const TAN = Math.tan((12 * Math.PI) / 180); // inclinación cursiva
 const f = (n) => +n.toFixed(2);
 

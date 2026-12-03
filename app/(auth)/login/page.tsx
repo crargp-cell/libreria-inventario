@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useAuth } from '@/lib/auth/context';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Footer } from '@/components/layout/Footer';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -105,6 +106,7 @@ export default function LoginPage() {
             <p className="text-xs text-gray-500 font-medium">
               Tu Librería Líder v1.0 © {new Date().getFullYear()}
             </p>
+            <Footer className="mt-1" />
           </div>
         </div>
       </main>

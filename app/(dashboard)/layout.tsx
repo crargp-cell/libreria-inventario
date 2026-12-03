@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth/context';
 import { useRouter, usePathname } from 'next/navigation';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { Footer } from '@/components/layout/Footer';
 import { canVisit } from '@/components/layout/navigation';
 import { homeFor } from '@/lib/auth/roles';
 
@@ -58,11 +59,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <Sidebar isOpen={menuOpen} onClose={closeMenu} />
       <div className="flex-1 flex flex-col min-w-0">
         <Header onMenuClick={() => setMenuOpen(true)} menuOpen={menuOpen} />
-        <main id="contenido" className="flex-1 overflow-auto overscroll-contain bg-transparent p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <main id="contenido" className="flex flex-1 flex-col overflow-auto overscroll-contain bg-transparent p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {/* key por ruta: re-dispara la entrada suave al navegar */}
-          <div key={pathname} className="max-w-7xl mx-auto page-enter">
+          <div key={pathname} className="w-full max-w-7xl mx-auto grow shrink-0 page-enter">
             {children}
           </div>
+          {/* Queda al fondo de la pantalla aunque la página tenga poco contenido */}
+          <Footer className="mt-8 shrink-0" />
         </main>
       </div>
     </div>
