@@ -30,7 +30,11 @@ export async function GET(req: NextRequest) {
       ['MARCA', 18, (i) => i.supplier ?? ''],
       ['STOCK', 10, (i) => i.quantity],
       ['UNIDAD DE MEDIDA', 20, (i) => i.presentation ?? ''],
+      // Las primeras columnas repiten el formato de la planilla del almacén
+      ...(prices ? ([['PRECIO', 12, (i) => i.unitPrice]] as Column[]) : []),
       ['PIEZAS POR CAJA', 16, (i) => (i.unitsPerPack > 1 ? i.unitsPerPack : '')],
+      ['CAJAS O PAQUETES', 18, (i) => (i.unitsPerPack > 1 ? Math.floor(i.quantity / i.unitsPerPack) : '')],
+      ['PIEZAS SUELTAS', 16, (i) => (i.unitsPerPack > 1 ? i.quantity % i.unitsPerPack : '')],
       ['CODIGO INTERNO', 22, (i) => i.code, true],
       ['CATEGORIA', 18, (i) => i.category.name],
       ['ESTADO', 14, (i) => label(i.status)],
@@ -39,7 +43,6 @@ export async function GET(req: NextRequest) {
       ['COLOR', 14, (i) => i.color ?? ''],
       ['TAMAÑO', 14, (i) => i.size ?? ''],
       ['MODELO', 18, (i) => i.model ?? ''],
-      ...(prices ? ([['PRECIO UNITARIO (Bs.)', 22, (i) => i.unitPrice]] as Column[]) : []),
     ];
 
     const sheet = XLSX.utils.aoa_to_sheet([columns.map((c) => c[0]), ...items.map((i) => columns.map((c) => c[2](i)))]);

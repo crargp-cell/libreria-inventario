@@ -13,6 +13,7 @@ import * as XLSX from 'xlsx';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createHash } from 'crypto';
+import { inferPack } from '../lib/packs';
 
 const root = path.join(__dirname, '..');
 const args = process.argv.slice(2);
@@ -48,6 +49,9 @@ interface Row {
   brand: string;
   stock: number | null;
   unit: string;
+  price: number | null;
+  unitsPerPack: number;
+  packName: string | null;
   notes: string[];
 }
 
@@ -80,7 +84,18 @@ function readRows(): Row[] {
     if (!name) return [];
     const stock = typeof r[5] === 'number' && Number.isInteger(r[5]) && r[5] >= 0 ? r[5] : null;
     if (stock === null) notes.push('Stock vacío o ilegible: entra en 0, hay que contarlo');
+    // STOCK viene en PIEZAS. Si la unidad dice cuántas trae el empaque ("CAJA 12 PZS."), el sistema
+    // muestra el mismo producto como cajas + piezas sueltas.
+    const unit = text(r[6]);
+    const pack = inferPack({ PAQUETE: unit });
+    if (!pack.unitsPerPack && /CAJ|PQ|PAQ|BOLSA|SET|DOCENA/i.test(unit)) notes.push(`Unidad "${unit}" sin cantidad por empaque: queda en piezas`);
+    // PRECIO es opcional: vacío no cambia el precio que ya tenga el producto
+    const price = typeof r[7] === 'number' && r[7] >= 0 ? Math.round(r[7] * 100) / 100 : null;
+    if (price === null && text(r[7])) notes.push(`Precio ilegible: "${text(r[7])}"`);
     return [{
+      price,
+      unitsPerPack: pack.unitsPerPack ?? 1,
+      packName: pack.packName,
       line: i + 2,
       barcode: code(r[0], 'Barras producto').slice(0, 80),
       boxBarcode: code(r[1], 'Barras caja').slice(0, 80),
@@ -88,7 +103,7 @@ function readRows(): Row[] {
       factoryCode: text(r[3]).slice(0, 80),
       brand: text(r[4]).slice(0, 120),
       stock,
-      unit: text(r[6]).slice(0, 80),
+      unit: unit.slice(0, 80),
       notes,
     }];
   });
@@ -172,6 +187,7 @@ async function main() {
 
   console.log(`Base: ${args.includes('--hosting') ? 'la de .env.hosting' : 'la de .env'} · modo: ${MODE}`);
   console.log(`Excel (hoja ALMACEN): ${rows.length} productos · ${rows.reduce((s, r) => s + (r.stock ?? 0), 0)} unidades`);
+  console.log(`Con cajas o paquetes: ${rows.filter((r) => r.unitsPerPack > 1).length} · con precio en el Excel: ${rows.filter((r) => r.price !== null).length}`);
   console.log(`Se actualizan: ${updates.length} · se agregan: ${creates.length}`);
   console.log(
     MODE === 'actualizar'
@@ -208,6 +224,9 @@ async function main() {
     supplier: r.brand || null,
     presentation: r.unit || null,
     quantity: r.stock ?? 0,
+    unitsPerPack: r.unitsPerPack,
+    packName: r.packName,
+    ...(r.price !== null ? { unitPrice: r.price } : {}),
   });
 
   await prisma.$transaction(
@@ -233,10 +252,10 @@ async function main() {
       for (let i = 0; i < creates.length; i += 500) {
         await tx.inventoryItem.createMany({
           data: creates.slice(i, i + 500).map((r) => ({
+            unitPrice: 0,
             ...data(r),
             code: r.code,
             categoryId: category.id,
-            unitPrice: 0,
             status: status(r.stock ?? 0, 10),
           })),
         });
