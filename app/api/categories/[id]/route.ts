@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { CATALOG_MANAGERS, has } from '@/lib/auth/roles';
+import { MANAGERS, has } from '@/lib/auth/roles';
 import { prisma } from '@/lib/db';
 import { verifyTokenFresh } from '@/lib/auth/session';
 import { toText } from '@/lib/validate';
@@ -22,7 +22,7 @@ export async function PATCH(
     }
 
     // Solo admin/superadmin pueden editar categorías
-    if (!has(CATALOG_MANAGERS, payload.role)) {
+    if (!has(MANAGERS, payload.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

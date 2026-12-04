@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { MANAGERS, has } from '@/lib/auth/roles';
 import { prisma } from '@/lib/db';
 import { verifyTokenFresh } from '@/lib/auth/session';
 import { auditActions } from '@/lib/audit';
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Las solicitudes de reposición son información interna de compras
-    if (!['admin', 'superadmin'].includes(payload.role)) {
+    if (!has(MANAGERS, payload.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -75,7 +76,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Solo admin puede crear restock
-    if (!['admin', 'superadmin'].includes(payload.role)) {
+    if (!has(MANAGERS, payload.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

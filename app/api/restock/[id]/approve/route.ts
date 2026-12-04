@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { MANAGERS, has } from '@/lib/auth/roles';
 import { prisma } from '@/lib/db';
 import { verifyTokenFresh } from '@/lib/auth/session';
 import { auditActions } from '@/lib/audit';
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     // Solo admin/superadmin pueden aprobar restock
-    if (!['admin', 'superadmin'].includes(payload.role)) {
+    if (!has(MANAGERS, payload.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

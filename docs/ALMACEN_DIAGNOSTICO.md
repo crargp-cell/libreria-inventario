@@ -56,8 +56,8 @@ El stock baja **solo** al confirmar un despacho, dentro de una transacción que 
 | Inventario (detallado y general) | – | consulta | consulta | ✔ |
 | Historial de movimientos | – | ✔ | ✔ | ✔ |
 | Reportes | – | sin valores monetarios | ✔ | ✔ |
-| Añadir productos y gestionar categorías | – | – | ✔ | ✔ |
-| Editar productos, entradas, usuarios, auditoría | – | – | – | ✔ |
+| Crear y editar productos (y stock), categorías, entradas, ventas anteriores | – | – | ✔ | ✔ |
+| Usuarios y auditoría | – | – | – | ✔ |
 
 ## 6. Cómo se usa
 

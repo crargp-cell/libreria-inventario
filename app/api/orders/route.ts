@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireUser, handleError } from '@/lib/auth/guard';
-import { ADMINS } from '@/lib/auth/roles';
+import { MANAGERS } from '@/lib/auth/roles';
 import { pageParams } from '@/lib/validate';
 
 // El sistema ya no registra ventas (es un sistema de almacén). Las órdenes anteriores se conservan
 // como historial de solo lectura para administración.
 export async function GET(req: NextRequest) {
   try {
-    await requireUser(req, ADMINS);
+    await requireUser(req, MANAGERS);
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
     const { skip, take } = pageParams(searchParams, 20);

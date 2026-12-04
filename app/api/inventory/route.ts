@@ -4,7 +4,7 @@ import { verifyTokenFresh } from '@/lib/auth/session';
 import { auditActions } from '@/lib/audit';
 import { toInt, toMoney, toText, toImage, stockStatus } from '@/lib/validate';
 import { readJson } from '@/lib/http';
-import { CATALOG_MANAGERS, MONEY, STAFF, has } from '@/lib/auth/roles';
+import { MANAGERS, MONEY, STAFF, has } from '@/lib/auth/roles';
 import { ATTRIBUTE_FIELDS, CODE_FIELDS } from '@/lib/products';
 
 export async function GET(req: NextRequest) {
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
-    if (!has(CATALOG_MANAGERS, payload.role)) {
+    if (!has(MANAGERS, payload.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

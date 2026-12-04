@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { requireUser, handleError, HttpError } from '@/lib/auth/guard';
-import { ADMINS } from '@/lib/auth/roles';
+import { MANAGERS } from '@/lib/auth/roles';
 import { auditActions } from '@/lib/audit';
 import { clientIp, readJson } from '@/lib/http';
 import { stockStatus, toInt } from '@/lib/validate';
@@ -12,7 +12,7 @@ const MAX_STOCK = 10_000_000;
 // Entrada directa: suma stock en el momento y queda registrada como una entrada ya aprobada.
 export async function POST(req: NextRequest) {
   try {
-    const user = await requireUser(req, ADMINS);
+    const user = await requireUser(req, MANAGERS);
     const body = await readJson(req);
     const { inventoryItemId, idempotencyKey: key } = body;
     const quantity = toInt(body.quantity, 1, 1_000_000);

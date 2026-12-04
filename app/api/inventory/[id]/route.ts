@@ -5,6 +5,7 @@ import { auditActions } from '@/lib/audit';
 import { toInt, toMoney, toText, toImage, stockStatus } from '@/lib/validate';
 import { readJson } from '@/lib/http';
 import { ATTRIBUTE_FIELDS, CODE_FIELDS } from '@/lib/products';
+import { MANAGERS, has } from '@/lib/auth/roles';
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -19,8 +20,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
-    // Solo admin y superadmin pueden editar inventario
-    if (!['admin', 'superadmin'].includes(payload.role)) {
+    if (!has(MANAGERS, payload.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

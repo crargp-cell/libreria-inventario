@@ -183,7 +183,7 @@ function moneyKeys(value, path = '', found = []) {
     const encInv = await req('GET', '/api/inventory?take=5', T.enc);
     check('El encargado tampoco recibe precios', encInv.status === 200 && !/unitPrice/.test(encInv.text));
     check('El encargado no puede editar existencias', (await req('PATCH', `/api/inventory/${pen.id}`, T.enc, { quantity: 50 })).status === 403);
-    check('El supervisor consulta el historial pero no edita existencias', (await req('GET', '/api/movements', T.sup)).status === 200 && (await req('PATCH', `/api/inventory/${pen.id}`, T.sup, { quantity: 50 })).status === 403);
+    check('El supervisor consulta el historial', (await req('GET', '/api/movements', T.sup)).status === 200);
     check('El encargado no crea solicitudes (rol del vendedor)', (await req('POST', '/api/requests', T.enc, { items: [{ inventoryItemId: pen.id, quantity: 1 }] })).status === 403);
 
     // ---------- 9. Solo sus solicitudes ----------
@@ -248,10 +248,9 @@ function moneyKeys(value, path = '', found = []) {
     check('Rechaza', (await req('POST', `/api/requests/${s2.id}/reject`, T.sup, { note: 'No procede' })).json.status === 'rejected');
     const s3 = await ask();
     check('Cancela una pendiente', (await req('POST', `/api/requests/${s3.id}/cancel`, T.sup)).json.status === 'cancelled');
-    check('Sigue sin administrar usuarios, auditoría o entradas',
+    check('Sigue sin administrar usuarios ni auditoría',
       (await Promise.all([
-        req('GET', '/api/users', T.sup), req('GET', '/api/audit-logs', T.sup), req('GET', '/api/restock', T.sup),
-        req('POST', '/api/restock/direct', T.sup, {}),
+        req('GET', '/api/users', T.sup), req('GET', '/api/audit-logs', T.sup),
       ])).every((r) => r.status === 403));
 
     // ---------- Salida directa (superadmin, admin y supervisor) ----------
@@ -353,19 +352,23 @@ function moneyKeys(value, path = '', found = []) {
       check(`Entrada con ${name} => 400`, (await req('POST', '/api/restock/direct', T.sa, { ...entry, idempotencyKey: key(), ...patch })).status === 400);
     }
     check('Producto inexistente => 404', (await req('POST', '/api/restock/direct', T.sa, { ...entry, idempotencyKey: key(), inventoryItemId: 'no-existe' })).status === 404);
-    for (const [name, token, status] of [['Supervisor', T.sup, 403], ['Encargado', T.enc, 403], ['Vendedor', T.v1, 403], ['Sin sesión', null, 401]]) {
+    for (const [name, token, status] of [['Encargado', T.enc, 403], ['Vendedor', T.v1, 403], ['Sin sesión', null, 401]]) {
       check(`${name} no registra entradas (${status})`, (await req('POST', '/api/restock/direct', token, { ...entry, idempotencyKey: key() })).status === status);
     }
     check('El stock quedó en 7 tras todos los intentos', (await qty(target.id)) === 7);
 
-    S('Supervisor: productos y categorías');
+    S('Supervisor: productos, categorías, entradas y ventas anteriores');
+    const edited = await req('PATCH', `/api/inventory/${target.id}`, T.sup, { name: `Editado ${run}`, quantity: 20 });
+    check('Edita un producto y su stock', edited.status === 200 && (await qty(target.id)) === 20);
+    check('Editar sin enviar la cantidad no la cambia', (await req('PATCH', `/api/inventory/${target.id}`, T.sup, { name: `Editado ${run} b` })).status === 200 && (await qty(target.id)) === 20);
+    check('Registra una entrada directa', (await req('POST', '/api/restock/direct', T.sup, { inventoryItemId: target.id, quantity: 5, idempotencyKey: key() })).status === 201 && (await qty(target.id)) === 25);
+    check('Ve las entradas y las ventas anteriores', (await req('GET', '/api/restock', T.sup)).status === 200 && (await req('GET', '/api/orders', T.sup)).status === 200);
     const newCat = await req('POST', '/api/categories', T.sup, { name: `Categoría ${run}` });
     check('Crea y edita categorías', newCat.status < 300 && (await req('PATCH', `/api/categories/${newCat.json.id ?? newCat.json.category?.id}`, T.sup, { name: `Categoría ${run} b` })).status === 200, `status=${newCat.status}`);
-    const supItem = await req('POST', '/api/inventory', T.sup, { code: `SUP-${run}`, name: `Alta supervisor ${run}`, categoryId: cat.id, quantity: 4, unitPrice: 1 });
-    check('Añade productos', supItem.status === 201);
-    check('Pero no edita productos ni su stock', (await req('PATCH', `/api/inventory/${supItem.json.id}`, T.sup, { quantity: 999 })).status === 403 && (await qty(supItem.json.id)) === 4);
+    check('Crea productos', (await req('POST', '/api/inventory', T.sup, { code: `SUP-${run}`, name: `Alta supervisor ${run}`, categoryId: cat.id, quantity: 4, unitPrice: 1 })).status === 201);
+    check('No entra a usuarios ni auditoría', (await req('GET', '/api/users', T.sup)).status === 403 && (await req('GET', '/api/audit-logs', T.sup)).status === 403);
     check('El supervisor descarga el Excel', (await download(T.sup)).status === 200);
-    check('El encargado y el vendedor siguen sin añadir productos ni categorías', (await Promise.all([T.enc, T.v1].flatMap((t) => [req('POST', '/api/inventory', t, {}), req('POST', '/api/categories', t, { name: 'x' })]))).every((r) => r.status === 403));
+    check('Encargado y vendedor siguen sin crear, editar, ver entradas ni ventas', (await Promise.all([T.enc, T.v1].flatMap((t) => [req('POST', '/api/inventory', t, {}), req('POST', '/api/categories', t, { name: 'x' }), req('PATCH', `/api/inventory/${target.id}`, t, { quantity: 1 }), req('GET', '/api/restock', t), req('GET', '/api/orders', t)]))).every((r) => r.status === 403) && (await qty(target.id)) === 25);
   } catch (e) {
     console.error('EXCEPCIÓN', e);
     check('excepción: ' + e.message, false);
