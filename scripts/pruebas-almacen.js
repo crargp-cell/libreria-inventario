@@ -251,7 +251,7 @@ function moneyKeys(value, path = '', found = []) {
     check('Sigue sin administrar usuarios, auditoría o entradas',
       (await Promise.all([
         req('GET', '/api/users', T.sup), req('GET', '/api/audit-logs', T.sup), req('GET', '/api/restock', T.sup),
-        req('POST', '/api/inventory', T.sup, {}),
+        req('POST', '/api/restock/direct', T.sup, {}),
       ])).every((r) => r.status === 403));
 
     // ---------- Salida directa (superadmin, admin y supervisor) ----------
@@ -338,6 +338,34 @@ function moneyKeys(value, path = '', found = []) {
     const hist = pens[0];
     await prisma.inventoryItem.update({ where: { id: hist.id }, data: { hidden: true } });
     check('Su historial se conserva', (await req('GET', `/api/movements?take=100&q=${encodeURIComponent(run + ' Stabilo')}`, T.sa)).json.movements.some((m) => m.itemId === hist.id));
+
+    // ---------- Entrada directa y permisos del supervisor ----------
+    S('Entrada directa al almacén');
+    const target = pens[1];
+    await prisma.inventoryItem.update({ where: { id: target.id }, data: { quantity: 0, status: 'out_of_stock', hidden: false } });
+    const entry = { inventoryItemId: target.id, quantity: 7, idempotencyKey: key() };
+    const [e1, e2] = await Promise.all([req('POST', '/api/restock/direct', T.sa, entry), req('POST', '/api/restock/direct', T.sa, entry)]);
+    check('Doble envío simultáneo: se suma una sola vez', [e1.status, e2.status].sort().join() === '200,201' && (await qty(target.id)) === 7, `${e1.status}/${e2.status}`);
+    check('Actualiza el estado y no devuelve precios', (await prisma.inventoryItem.findUnique({ where: { id: target.id } })).status !== 'out_of_stock' && !/unitPrice/.test(e1.text + e2.text));
+    check('Queda en el historial como entrada', (await req('GET', `/api/movements?type=entrada&take=100&q=${encodeURIComponent(run)}`, T.sa)).json.movements.some((m) => m.itemId === target.id && m.dispatchedQty === 7));
+    check('Reutilizar la clave con otro producto => 409', (await req('POST', '/api/restock/direct', T.sa, { ...entry, inventoryItemId: pens[3].id })).status === 409);
+    for (const [name, patch] of [['cantidad 0', { quantity: 0 }], ['negativa', { quantity: -5 }], ['decimal', { quantity: 2.5 }], ['sin clave', { idempotencyKey: undefined }], ['sin producto', { inventoryItemId: undefined }]]) {
+      check(`Entrada con ${name} => 400`, (await req('POST', '/api/restock/direct', T.sa, { ...entry, idempotencyKey: key(), ...patch })).status === 400);
+    }
+    check('Producto inexistente => 404', (await req('POST', '/api/restock/direct', T.sa, { ...entry, idempotencyKey: key(), inventoryItemId: 'no-existe' })).status === 404);
+    for (const [name, token, status] of [['Supervisor', T.sup, 403], ['Encargado', T.enc, 403], ['Vendedor', T.v1, 403], ['Sin sesión', null, 401]]) {
+      check(`${name} no registra entradas (${status})`, (await req('POST', '/api/restock/direct', token, { ...entry, idempotencyKey: key() })).status === status);
+    }
+    check('El stock quedó en 7 tras todos los intentos', (await qty(target.id)) === 7);
+
+    S('Supervisor: productos y categorías');
+    const newCat = await req('POST', '/api/categories', T.sup, { name: `Categoría ${run}` });
+    check('Crea y edita categorías', newCat.status < 300 && (await req('PATCH', `/api/categories/${newCat.json.id ?? newCat.json.category?.id}`, T.sup, { name: `Categoría ${run} b` })).status === 200, `status=${newCat.status}`);
+    const supItem = await req('POST', '/api/inventory', T.sup, { code: `SUP-${run}`, name: `Alta supervisor ${run}`, categoryId: cat.id, quantity: 4, unitPrice: 1 });
+    check('Añade productos', supItem.status === 201);
+    check('Pero no edita productos ni su stock', (await req('PATCH', `/api/inventory/${supItem.json.id}`, T.sup, { quantity: 999 })).status === 403 && (await qty(supItem.json.id)) === 4);
+    check('El supervisor descarga el Excel', (await download(T.sup)).status === 200);
+    check('El encargado y el vendedor siguen sin añadir productos ni categorías', (await Promise.all([T.enc, T.v1].flatMap((t) => [req('POST', '/api/inventory', t, {}), req('POST', '/api/categories', t, { name: 'x' })]))).every((r) => r.status === 403));
   } catch (e) {
     console.error('EXCEPCIÓN', e);
     check('excepción: ' + e.message, false);

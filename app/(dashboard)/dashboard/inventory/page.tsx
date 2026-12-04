@@ -13,7 +13,7 @@ import { CategoriesModal, CategoryItem } from '@/components/CategoriesModal';
 import { StockFields } from '@/components/StockFields';
 import { formatStock } from '@/lib/packs';
 import { GroupedInventory } from '@/components/inventory/GroupedInventory';
-import { ADMINS, MONEY, has } from '@/lib/auth/roles';
+import { ADMINS, CATALOG_MANAGERS, MONEY, has } from '@/lib/auth/roles';
 
 interface InventoryItem {
   id: string;
@@ -50,6 +50,7 @@ interface Category {
 export default function InventoryPage() {
   const { token, user } = useAuth();
   const canEdit = has(ADMINS, user?.role);
+  const canAdd = has(CATALOG_MANAGERS, user?.role);
   const showPrices = has(MONEY, user?.role);
   const [view, setView] = useState<'detail' | 'grouped'>('detail');
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -359,7 +360,7 @@ export default function InventoryPage() {
         <Button onClick={downloadExcel} variant="secondary" isLoading={downloading}>
           Descargar Excel
         </Button>
-        {canEdit && view === 'detail' && (<>
+        {canAdd && view === 'detail' && (<>
 <Button onClick={() => setShowForm(!showForm)} variant="primary">
           {showForm ? 'Cancelar' : '+ Agregar Producto'}
         </Button>

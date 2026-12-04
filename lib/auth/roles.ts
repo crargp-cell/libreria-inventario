@@ -4,6 +4,8 @@ export type Role = (typeof ALL_ROLES)[number];
 
 /** Administración: productos, entradas, usuarios, auditoría. */
 export const ADMINS: readonly string[] = ['superadmin', 'admin'];
+/** Añaden productos y gestionan categorías. Editar un producto (y su stock) sigue siendo de ADMINS. */
+export const CATALOG_MANAGERS: readonly string[] = ['superadmin', 'admin', 'supervisor'];
 /** Aprueban, rechazan y despachan solicitudes. */
 export const WAREHOUSE: readonly string[] = ['superadmin', 'admin', 'supervisor', 'encargado'];
 /** Crean órdenes propias (se completan después) o registran la salida en el acto, sin aprobación. */
