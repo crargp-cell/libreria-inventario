@@ -181,6 +181,7 @@ export function QuickProduct({ token, categories, onSaved, onClose }: { token: s
             <Input ref={nameRef} label="Nombre" maxLength={200} autoComplete="off" value={form.name} onChange={(e) => set({ name: e.target.value })} />
           </div>
           {extra('supplier', 'Marca')}
+          {extra('presentation', 'Presentación')}
           <Input label="Stock mínimo (avisa si baja de aquí)" type="number" min={0} inputMode="numeric" value={form.minStockLevel} onChange={(e) => set({ minStockLevel: e.target.value })} />
           <StockFields value={{ quantity: form.quantity, unitsPerPack: form.unitsPerPack, packName: form.packName }} onChange={(v) => set(v)} />
         </div>
@@ -198,7 +199,6 @@ export function QuickProduct({ token, categories, onSaved, onClose }: { token: s
             {extra('boxBarcode', 'Código de barras de la caja')}
             {extra('factoryCode', 'Código de fabricante')}
             <Input label="Código interno (se completa solo)" maxLength={40} autoComplete="off" value={form.code} onChange={(e) => set({ code: e.target.value })} />
-            {extra('presentation', 'Presentación')}
             {extra('genericName', 'Producto genérico (para agrupar)')}
             {extra('color', 'Color')}
             {extra('size', 'Tamaño')}
