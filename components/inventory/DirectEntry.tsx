@@ -38,6 +38,15 @@ export function DirectEntry({ token, onAdded }: { token: string; onAdded: () => 
   // Enter antes de que lleguen los resultados (los lectores de códigos lo envían de inmediato)
   const pendingEnter = useRef(false);
 
+  // Llega con ?q=código desde el alta de productos
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get('q');
+    if (initial) {
+      pendingEnter.current = true;
+      setQuery(initial.slice(0, 100));
+    }
+  }, []);
+
   const choose = (p: Product, scannedBox = false) => {
     setSelected(p);
     setQuantity('');

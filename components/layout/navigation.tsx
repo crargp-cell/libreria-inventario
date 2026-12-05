@@ -19,7 +19,7 @@ export interface NavItem {
 
 export const navItems: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: <IconDashboard />, roles: STAFF },
-  { label: 'Solicitudes', href: '/dashboard/requests', icon: <IconShoppingCart />, roles: ALL_ROLES },
+  { label: 'Despachos', href: '/dashboard/requests', icon: <IconShoppingCart />, roles: ALL_ROLES },
   { label: 'Inventario', href: '/dashboard/inventory', icon: <IconPackage />, roles: STAFF },
   { label: 'Historial', href: '/dashboard/history', icon: <IconClipboard />, roles: STAFF },
   { label: 'Entradas', href: '/dashboard/restock', icon: <IconRefresh />, roles: MANAGERS },
@@ -31,7 +31,7 @@ export const navItems: NavItem[] = [
 
 /** ¿El rol puede abrir esa ruta del panel? */
 export function canVisit(role: string, pathname: string): boolean {
-  // La antigua pantalla de salidas solo redirige a Solicitudes
+  // La antigua pantalla de salidas solo redirige a Despachos
   if (pathname === '/dashboard/sales') return true;
   const item = navItems.find((i) => i.href === pathname);
   return item ? item.roles.includes(role) : role !== 'vendedor';

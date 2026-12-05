@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 
-interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+// ComponentPropsWithRef: en React 19 `ref` es una propiedad más y llega al <input>
+interface InputProps extends React.ComponentPropsWithRef<'input'> {
   label?: string;
   error?: string;
 }

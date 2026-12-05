@@ -74,7 +74,7 @@ export default function RequestsPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl sm:text-4xl font-bold text-[#0B1B4D] mb-1">Solicitudes al almacén</h1>
+        <h1 className="text-2xl sm:text-4xl font-bold text-[#0B1B4D] mb-1">Despachos</h1>
         <p className="text-gray-600">
           {isVendor
             ? 'Pide productos para abastecer el mostrador y sigue el estado de tus pedidos.'

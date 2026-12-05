@@ -18,6 +18,9 @@ interface KpiCardProps {
   delta?: number | null;
   /** Texto auxiliar bajo el valor (p. ej. "de 10.814 productos") */
   hint?: string;
+  /** Si se indica, la tarjeta es un botón que abre (o cierra) el detalle */
+  onClick?: () => void;
+  active?: boolean;
 }
 
 function DeltaChip({ delta }: { delta: number | null }) {
@@ -40,9 +43,13 @@ function DeltaChip({ delta }: { delta: number | null }) {
   );
 }
 
-export function KpiCard({ label, value, icon, tone = 'blue', delta, hint }: KpiCardProps) {
+export function KpiCard({ label, value, icon, tone = 'blue', delta, hint, onClick, active }: KpiCardProps) {
+  const Box = onClick ? 'button' : 'div';
   return (
-    <div className="rounded-xl border border-blue-100 bg-white p-4 shadow-[0_2px_4px_rgba(11,27,77,0.04),0_8px_24px_-8px_rgba(29,78,216,0.12)] transition-[transform,box-shadow] duration-200 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-1 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-lg">
+    <Box
+      {...(onClick ? { type: 'button' as const, onClick, 'aria-expanded': !!active } : {})}
+      className={`${onClick ? 'w-full cursor-pointer text-left active:scale-[0.99]' : ''} ${active ? '!border-[#1D4ED8] ring-2 ring-[#1D4ED8]/30' : ''} rounded-xl border border-blue-100 bg-white p-4 shadow-[0_2px_4px_rgba(11,27,77,0.04),0_8px_24px_-8px_rgba(29,78,216,0.12)] transition-[transform,box-shadow] duration-200 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-1 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-lg`}
+    >
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-gray-600">{label}</p>
         <div className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${TONES[tone]}`} aria-hidden="true">
@@ -53,7 +60,8 @@ export function KpiCard({ label, value, icon, tone = 'blue', delta, hint }: KpiC
       <div className="mt-1.5 flex min-h-6 flex-wrap items-center gap-2">
         {delta !== undefined && <DeltaChip delta={delta} />}
         {hint && <span className="text-xs text-gray-500">{hint}</span>}
+        {onClick && <span className="text-xs font-semibold text-[#1D4ED8]">{active ? 'Ocultar lista' : 'Ver lista'}</span>}
       </div>
-    </div>
+    </Box>
   );
 }
