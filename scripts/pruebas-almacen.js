@@ -369,6 +369,33 @@ function moneyKeys(value, path = '', found = []) {
     check('No entra a usuarios ni auditoría', (await req('GET', '/api/users', T.sup)).status === 403 && (await req('GET', '/api/audit-logs', T.sup)).status === 403);
     check('El supervisor descarga el Excel', (await download(T.sup)).status === 200);
     check('Encargado y vendedor siguen sin crear, editar, ver entradas ni ventas', (await Promise.all([T.enc, T.v1].flatMap((t) => [req('POST', '/api/inventory', t, {}), req('POST', '/api/categories', t, { name: 'x' }), req('PATCH', `/api/inventory/${target.id}`, t, { quantity: 1 }), req('GET', '/api/restock', t), req('GET', '/api/orders', t)]))).every((r) => r.status === 403) && (await qty(target.id)) === 25);
+
+    // ---------- Varios códigos de barras por producto ----------
+    S('Varios códigos de barras');
+    const many = await req('POST', '/api/inventory', T.sa, {
+      code: `MUL-${run}`, name: `Producto multicódigo ${run}`, categoryId: cat.id, quantity: 0, unitPrice: 1, unitsPerPack: 12, packName: 'Caja',
+      barcode: `7700${run}1`, boxBarcode: `7700${run}2`,
+      extraBarcodes: [{ code: `7700${run}3`, kind: 'unit' }, { code: `7700${run}4`, kind: 'box' }, { code: `7700${run}3`, kind: 'unit' }, { code: `7700${run}1`, kind: 'unit' }, { code: '  ', kind: 'unit' }],
+    });
+    check('Guarda códigos adicionales (sin repetidos, vacíos ni el principal)', many.status === 201 && many.json.extraBarcodes.length === 2 && many.json.extraBarcodes.map((b) => b.kind).sort().join() === 'box,unit', JSON.stringify(many.json.extraBarcodes));
+    const byExtra = async (token, path, code) => (await req('GET', `${path}?q=${code}`, token)).json;
+    check('Se encuentra escaneando cualquiera de sus códigos', (await Promise.all([`7700${run}1`, `7700${run}2`, `7700${run}3`, `7700${run}4`].map((c) => byExtra(T.sa, '/api/inventory', c)))).every((r) => r.items.some((i) => i.id === many.json.id)));
+    check('El vendedor lo encuentra por un código adicional, sin ver cantidades', (await byExtra(T.v1, '/api/catalog', `7700${run}4`)).items.some((i) => i.id === many.json.id && !('stock' in i)));
+    check('El generalizado también lo encuentra', (await byExtra(T.sa, '/api/inventory/grouped', `7700${run}3`)).total === 1);
+    const edit1 = await req('PATCH', `/api/inventory/${many.json.id}`, T.sa, { extraBarcodes: [{ code: `7700${run}5`, kind: 'box' }] });
+    check('Editar reemplaza la lista completa', edit1.status === 200 && edit1.json.extraBarcodes.length === 1 && edit1.json.extraBarcodes[0].code === `7700${run}5` && !(await byExtra(T.sa, '/api/inventory', `7700${run}3`)).items.length);
+    check('Editar otros datos no toca los códigos', (await req('PATCH', `/api/inventory/${many.json.id}`, T.sa, { name: `Multicódigo ${run} b` })).json.extraBarcodes.length === 1);
+    check('Se puede dejar la lista vacía', (await req('PATCH', `/api/inventory/${many.json.id}`, T.sa, { extraBarcodes: [] })).json.extraBarcodes.length === 0);
+    await req('PATCH', `/api/inventory/${many.json.id}`, T.sa, { extraBarcodes: [{ code: `7700${run}6`, kind: 'unit' }, { code: `7700${run}7`, kind: 'box' }] });
+    const bad = (extraBarcodes) => req('PATCH', `/api/inventory/${many.json.id}`, T.sa, { extraBarcodes });
+    check('Rechaza tipo inválido, texto largo, más de 20 y no-listas (400)', (await Promise.all([bad([{ code: '123', kind: 'otro' }]), bad([{ code: 'x'.repeat(81), kind: 'unit' }]), bad(Array.from({ length: 21 }, (_, i) => ({ code: `c${i}`, kind: 'unit' }))), bad('texto'), bad({ code: '1' })])).every((r) => r.status === 400));
+    check('Tras los rechazos la lista no cambió', (await prisma.productBarcode.count({ where: { inventoryItemId: many.json.id } })) === 2);
+    const dl = await download(T.sa);
+    const row = (() => { const i = dl.header.indexOf('OTROS CODIGOS DE BARRA DE CAJA'); return i >= 0 ? i : -1; })();
+    check('El Excel incluye las columnas de otros códigos', row > 0 && dl.header.includes('OTROS CODIGOS DE BARRA DE PRODUCTO'));
+    check('El supervisor los edita; el encargado y el vendedor no', (await req('PATCH', `/api/inventory/${many.json.id}`, T.sup, { extraBarcodes: [] })).status === 200 && (await Promise.all([T.enc, T.v1].map((t) => req('PATCH', `/api/inventory/${many.json.id}`, t, { extraBarcodes: [{ code: '9', kind: 'unit' }] })))).every((r) => r.status === 403));
+    await prisma.inventoryItem.delete({ where: { id: many.json.id } });
+    check('Al borrar el producto se borran sus códigos', (await prisma.productBarcode.count({ where: { inventoryItemId: many.json.id } })) === 0);
   } catch (e) {
     console.error('EXCEPCIÓN', e);
     check('excepción: ' + e.message, false);

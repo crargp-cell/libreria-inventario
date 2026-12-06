@@ -95,6 +95,7 @@ model InventoryItem {
 
   // Relaciones
   category      Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  extraBarcodes ProductBarcode[]
   orderLineItems OrderLineItem[]
   restockRequests RestockRequest[]
   requestItems    StockRequestItem[]
@@ -105,6 +106,21 @@ model InventoryItem {
   @@index([status])
   @@index([barcode])
   @@index([boxBarcode])
+}
+
+// Códigos de barras adicionales de un producto (de la unidad o de la caja/empaque).
+// El principal de cada tipo sigue en InventoryItem.barcode / boxBarcode.
+model ProductBarcode {
+  id              String   @id @default(cuid())
+  inventoryItemId String
+  code            String
+  kind            String   // unit | box
+  createdAt       DateTime @default(now())
+
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  @@unique([inventoryItemId, code])
+  @@index([code])
 }
 
 // ============================================

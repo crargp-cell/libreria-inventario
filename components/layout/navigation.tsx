@@ -22,7 +22,7 @@ export const navItems: NavItem[] = [
   { label: 'Despachos', href: '/dashboard/requests', icon: <IconShoppingCart />, roles: ALL_ROLES },
   { label: 'Inventario', href: '/dashboard/inventory', icon: <IconPackage />, roles: STAFF },
   { label: 'Historial', href: '/dashboard/history', icon: <IconClipboard />, roles: STAFF },
-  { label: 'Entradas', href: '/dashboard/restock', icon: <IconRefresh />, roles: MANAGERS },
+  { label: 'Entradas y restock', href: '/dashboard/restock', icon: <IconRefresh />, roles: MANAGERS },
   { label: 'Reportes', href: '/dashboard/reports', icon: <IconBarChart />, roles: STAFF },
   { label: 'Ventas anteriores', href: '/dashboard/orders', icon: <IconClipboard />, roles: MANAGERS },
   { label: 'Usuarios', href: '/dashboard/users', icon: <IconUsers />, roles: ADMINS },

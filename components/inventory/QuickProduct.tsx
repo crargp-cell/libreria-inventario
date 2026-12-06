@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { StockFields } from '@/components/StockFields';
+import { BarcodeList, type ExtraBarcode } from '@/components/inventory/BarcodeList';
 import { notify } from '@/components/ui/Toast';
 import { api } from '@/lib/client';
 import { resizeImage } from '@/lib/image';
@@ -22,13 +23,14 @@ interface Existing {
   name: string;
   barcode?: string | null;
   boxBarcode?: string | null;
+  extraBarcodes?: { code: string }[];
   quantity: number;
   unitsPerPack: number;
   packName?: string | null;
 }
 
 const EMPTY = {
-  barcode: '', name: '', supplier: '', quantity: '', unitsPerPack: '1', packName: 'Caja', minStockLevel: '10',
+  barcode: '', name: '', supplier: '', quantity: '', unitsPerPack: '1', packName: 'Caja', minStockLevel: '',
   unitPrice: '', code: '', boxBarcode: '', factoryCode: '', genericName: '', color: '', size: '', model: '', presentation: '', image: '',
 };
 
@@ -42,6 +44,7 @@ const SERVER_MESSAGES: Record<string, string> = {
 export function QuickProduct({ token, categories, onSaved, onClose }: { token: string; categories: Category[]; onSaved: () => void; onClose: () => void }) {
   const [form, setForm] = useState(EMPTY);
   const [categoryId, setCategoryId] = useState('');
+  const [extras, setExtras] = useState<ExtraBarcode[]>([]);
   const [existing, setExisting] = useState<Existing[]>([]);
   const [saving, setSaving] = useState(false);
   const barcodeRef = useRef<HTMLInputElement>(null);
@@ -61,7 +64,7 @@ export function QuickProduct({ token, categories, onSaved, onClose }: { token: s
       try {
         const data = await api(token, `/api/inventory?${new URLSearchParams({ q: code, take: '10' })}`);
         const same = (v?: string | null) => v?.toLowerCase() === code.toLowerCase();
-        if (current) setExisting((data.items as Existing[]).filter((p) => same(p.barcode) || same(p.boxBarcode) || same(p.code)));
+        if (current) setExisting((data.items as Existing[]).filter((p) => same(p.barcode) || same(p.boxBarcode) || same(p.code) || p.extraBarcodes?.some((b) => same(b.code))));
       } catch {
         /* el aviso es una ayuda: si falla, el servidor sigue validando al guardar */
       }
@@ -112,6 +115,7 @@ export function QuickProduct({ token, categories, onSaved, onClose }: { token: s
         model: form.model.trim() || undefined,
         presentation: form.presentation.trim() || undefined,
         image: form.image || undefined,
+        extraBarcodes: extras,
       });
       notify(`${form.name.trim()} agregado`);
       onSaved();
@@ -119,8 +123,10 @@ export function QuickProduct({ token, categories, onSaved, onClose }: { token: s
         onClose();
         return;
       }
-      // Para el siguiente se conservan marca y stock mínimo (suelen repetirse)
-      setForm((f) => ({ ...EMPTY, supplier: f.supplier, minStockLevel: f.minStockLevel }));
+      // El siguiente producto empieza con TODOS los campos vacíos
+      setForm(EMPTY);
+      setCategoryId('');
+      setExtras([]);
       barcodeRef.current?.focus();
     } catch (e) {
       const message = (e as Error).message;
@@ -182,12 +188,12 @@ export function QuickProduct({ token, categories, onSaved, onClose }: { token: s
           </div>
           {extra('supplier', 'Marca')}
           {extra('presentation', 'Presentación')}
-          <Input label="Stock mínimo (avisa si baja de aquí)" type="number" min={0} inputMode="numeric" value={form.minStockLevel} onChange={(e) => set({ minStockLevel: e.target.value })} />
+          <Input label="Stock mínimo (avisa si baja de aquí; vacío = 10)" placeholder="10" type="number" min={0} inputMode="numeric" value={form.minStockLevel} onChange={(e) => set({ minStockLevel: e.target.value })} />
           <StockFields value={{ quantity: form.quantity, unitsPerPack: form.unitsPerPack, packName: form.packName }} onChange={(v) => set(v)} />
         </div>
 
         <details className="rounded-lg border border-blue-100 bg-[#F3F7FF] px-4 py-2">
-          <summary className="min-h-10 cursor-pointer py-2 text-sm font-semibold text-[#1D4ED8]">Más datos (opcional): precio, categoría, otros códigos, foto</summary>
+          <summary className="min-h-10 cursor-pointer py-2 text-sm font-semibold text-[#1D4ED8]">Más datos (opcional): precio, categoría, más códigos de barras, foto</summary>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-3">
             <div>
               <label htmlFor="quick-category" className="mb-1.5 block text-sm font-semibold text-gray-900">Categoría</label>
@@ -197,6 +203,7 @@ export function QuickProduct({ token, categories, onSaved, onClose }: { token: s
             </div>
             <Input label="Precio unitario" type="number" min={0} step="0.01" inputMode="decimal" placeholder="0.00" value={form.unitPrice} onChange={(e) => set({ unitPrice: e.target.value })} />
             {extra('boxBarcode', 'Código de barras de la caja')}
+            <BarcodeList value={extras} onChange={setExtras} />
             {extra('factoryCode', 'Código de fabricante')}
             <Input label="Código interno (se completa solo)" maxLength={40} autoComplete="off" value={form.code} onChange={(e) => set({ code: e.target.value })} />
             {extra('genericName', 'Producto genérico (para agrupar)')}

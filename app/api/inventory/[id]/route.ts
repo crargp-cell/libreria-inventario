@@ -4,7 +4,7 @@ import { verifyTokenFresh } from '@/lib/auth/session';
 import { auditActions } from '@/lib/audit';
 import { toInt, toMoney, toText, toImage, stockStatus } from '@/lib/validate';
 import { readJson } from '@/lib/http';
-import { ATTRIBUTE_FIELDS, CODE_FIELDS } from '@/lib/products';
+import { ATTRIBUTE_FIELDS, CODE_FIELDS, parseExtraBarcodes } from '@/lib/products';
 import { MANAGERS, has } from '@/lib/auth/roles';
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -61,6 +61,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (body[field] && !v) return fail(`Invalid ${field}`);
       updateData[field] = v;
     }
+    if (body.extraBarcodes !== undefined) {
+      // Reemplaza la lista completa; los códigos principales (de este mismo envío o los actuales) no se repiten
+      const list = parseExtraBarcodes(body.extraBarcodes, [
+        'barcode' in updateData ? updateData.barcode : current.barcode,
+        'boxBarcode' in updateData ? updateData.boxBarcode : current.boxBarcode,
+      ]);
+      if (list === null) return fail('Invalid extraBarcodes');
+      updateData.extraBarcodes = { deleteMany: {}, create: list };
+    }
     if (body.supplier !== undefined) {
       const v = body.supplier ? toText(body.supplier, 120) : null;
       if (body.supplier && !v) return fail('Invalid supplier');
@@ -108,7 +117,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       item = await prisma.inventoryItem.update({
         where: { id },
         data: updateData,
-        include: { category: true },
+        include: { category: true, extraBarcodes: { select: { code: true, kind: true } } },
       });
     } catch (e: any) {
       if (e?.code === 'P2002') {

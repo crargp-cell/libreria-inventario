@@ -14,6 +14,7 @@ interface Product {
   barcode?: string | null;
   boxBarcode?: string | null;
   factoryCode?: string | null;
+  extraBarcodes?: { code: string; kind: 'unit' | 'box' }[];
   supplier?: string | null;
   quantity: number;
   unitsPerPack: number;
@@ -65,9 +66,10 @@ export function DirectEntry({ token, onAdded }: { token: string; onAdded: () => 
   /** Elige sin ambigüedad: el único resultado, o el único cuyo código es exactamente lo escrito. */
   const chooseExact = (list: Product[], text: string) => {
     const t = text.trim().toLowerCase();
-    const exact = list.filter((p) => [p.barcode, p.boxBarcode, p.code, p.factoryCode].some((c) => c?.toLowerCase() === t));
+    const exact = list.filter((p) => [p.barcode, p.boxBarcode, p.code, p.factoryCode, ...(p.extraBarcodes ?? []).map((b) => b.code)].some((c) => c?.toLowerCase() === t));
     const only = exact.length === 1 ? exact[0] : list.length === 1 ? list[0] : null;
-    if (only) choose(only, only.boxBarcode?.toLowerCase() === t);
+    // Si se escaneó un código de caja (el principal o uno adicional), la cantidad se cuenta en cajas
+    if (only) choose(only, only.boxBarcode?.toLowerCase() === t || !!only.extraBarcodes?.some((b) => b.kind === 'box' && b.code.toLowerCase() === t));
     else if (exact.length > 1) notify('Varios productos tienen ese código: elige uno de la lista', 'warning');
   };
 

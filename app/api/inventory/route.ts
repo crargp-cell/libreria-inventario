@@ -5,7 +5,7 @@ import { auditActions } from '@/lib/audit';
 import { toInt, toMoney, toText, toImage, stockStatus } from '@/lib/validate';
 import { readJson } from '@/lib/http';
 import { MANAGERS, MONEY, STAFF, has } from '@/lib/auth/roles';
-import { ATTRIBUTE_FIELDS, CODE_FIELDS } from '@/lib/products';
+import { ATTRIBUTE_FIELDS, CODE_FIELDS, parseExtraBarcodes } from '@/lib/products';
 
 export async function GET(req: NextRequest) {
   try {
@@ -53,6 +53,7 @@ export async function GET(req: NextRequest) {
           { barcode: { contains: w, mode: 'insensitive' } },
           { boxBarcode: { contains: w, mode: 'insensitive' } },
           { factoryCode: { contains: w, mode: 'insensitive' } },
+          { extraBarcodes: { some: { code: { contains: w, mode: 'insensitive' } } } },
           { supplier: { contains: w, mode: 'insensitive' } },
           { genericName: { contains: w, mode: 'insensitive' } },
           { color: { contains: w, mode: 'insensitive' } },
@@ -73,7 +74,7 @@ export async function GET(req: NextRequest) {
     const [items, total] = await Promise.all([
       prisma.inventoryItem.findMany({
         where,
-        include: { category: true },
+        include: { category: true, extraBarcodes: { select: { code: true, kind: true }, orderBy: { createdAt: 'asc' } } },
         skip,
         take,
         orderBy,
@@ -136,6 +137,10 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const extraBarcodes = body.extraBarcodes === undefined ? [] : parseExtraBarcodes(body.extraBarcodes, [attributes.barcode, attributes.boxBarcode]);
+    if (extraBarcodes === null) {
+      return NextResponse.json({ error: 'Invalid extraBarcodes' }, { status: 400 });
+    }
     if (!code || !name || typeof body.categoryId !== 'string') {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
@@ -188,9 +193,10 @@ export async function POST(req: NextRequest) {
           unitPrice,
           supplier,
           ...attributes,
+          extraBarcodes: { create: extraBarcodes },
           status: stockStatus(quantity, minStockLevel),
         },
-        include: { category: true },
+        include: { category: true, extraBarcodes: { select: { code: true, kind: true } } },
       });
     } catch (e: any) {
       if (e?.code === 'P2002') {

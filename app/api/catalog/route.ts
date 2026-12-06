@@ -22,9 +22,13 @@ export async function GET(req: NextRequest) {
     const words = searchWords(searchParams.get('q'));
     if (words.length) {
       where.AND = words.map((w) => ({
-        OR: ['name', 'code', 'barcode', 'boxBarcode', 'factoryCode', 'supplier', 'genericName', 'color', 'size', 'model', 'presentation', 'description'].map((f) => ({
-          [f]: { contains: w, mode: 'insensitive' },
-        })),
+        OR: [
+          // También por los códigos de barras adicionales (de la unidad o de la caja)
+          { extraBarcodes: { some: { code: { contains: w, mode: 'insensitive' } } } },
+          ...['name', 'code', 'barcode', 'boxBarcode', 'factoryCode', 'supplier', 'genericName', 'color', 'size', 'model', 'presentation', 'description'].map((f) => ({
+            [f]: { contains: w, mode: 'insensitive' },
+          })),
+        ],
       }));
     }
 

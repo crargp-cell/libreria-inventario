@@ -4,6 +4,28 @@ export const ATTRIBUTE_FIELDS = ['genericName', 'color', 'size', 'model', 'prese
 /** Códigos del producto: siempre texto, nunca números. */
 export const CODE_FIELDS = ['barcode', 'boxBarcode', 'factoryCode'] as const;
 
+export const BARCODE_KINDS = ['unit', 'box'] as const;
+export const MAX_EXTRA_BARCODES = 20;
+
+/**
+ * Valida la lista de códigos de barras adicionales ({ code, kind }). Quita repetidos y los que ya
+ * son el código principal. Devuelve null si algo no es válido.
+ */
+export function parseExtraBarcodes(value: unknown, principal: (string | null | undefined)[] = []): { code: string; kind: 'unit' | 'box' }[] | null {
+  if (!Array.isArray(value) || value.length > MAX_EXTRA_BARCODES) return null;
+  const seen = new Set(principal.filter(Boolean).map((c) => String(c)));
+  const out: { code: string; kind: 'unit' | 'box' }[] = [];
+  for (const line of value) {
+    const raw = typeof line?.code === 'string' ? line.code.replace(/\s+/g, ' ').trim() : '';
+    if (!raw) continue; // fila vacía: se ignora
+    if (raw.length > 80 || !(BARCODE_KINDS as readonly string[]).includes(line?.kind)) return null;
+    if (seen.has(raw)) continue;
+    seen.add(raw);
+    out.push({ code: raw, kind: line.kind });
+  }
+  return out;
+}
+
 export interface ProductAttributes {
   color?: string | null;
   size?: string | null;

@@ -109,7 +109,7 @@ export default function RestockPage() {
     <div>
       <div className="mb-6 sm:mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-4xl font-bold text-[#0B1B4D] mb-1">Entradas al almacén</h1>
+          <h1 className="text-2xl sm:text-4xl font-bold text-[#0B1B4D] mb-1">Entradas y restock</h1>
           <p className="text-gray-600">Busca o escanea un producto, escribe cuánto ingresa y el stock aumenta en el momento.</p>
         </div>
       </div>

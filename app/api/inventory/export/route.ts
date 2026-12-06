@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
         code: true, barcode: true, boxBarcode: true, name: true, factoryCode: true, supplier: true, quantity: true,
         presentation: true, unitsPerPack: true, packName: true, minStockLevel: true, status: true, unitPrice: true,
         genericName: true, color: true, size: true, model: true, category: { select: { name: true } },
+        extraBarcodes: { select: { code: true, kind: true }, orderBy: { createdAt: 'asc' } },
       },
     });
 
@@ -44,6 +45,8 @@ export async function GET(req: NextRequest) {
       ['COLOR', 14, (i) => i.color ?? ''],
       ['TAMAÑO', 14, (i) => i.size ?? ''],
       ['MODELO', 18, (i) => i.model ?? ''],
+      ['OTROS CODIGOS DE BARRA DE PRODUCTO', 34, (i) => i.extraBarcodes.filter((b) => b.kind === 'unit').map((b) => b.code).join(', '), true],
+      ['OTROS CODIGOS DE BARRA DE CAJA', 34, (i) => i.extraBarcodes.filter((b) => b.kind === 'box').map((b) => b.code).join(', '), true],
     ];
 
     const sheet = XLSX.utils.aoa_to_sheet([columns.map((c) => c[0]), ...items.map((i) => columns.map((c) => c[2](i)))]);

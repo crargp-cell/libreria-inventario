@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/Badge';
 import { CategoriesModal, CategoryItem } from '@/components/CategoriesModal';
 import { StockFields } from '@/components/StockFields';
 import { QuickProduct } from '@/components/inventory/QuickProduct';
+import { BarcodeList, type ExtraBarcode } from '@/components/inventory/BarcodeList';
 import { resizeImage } from '@/lib/image';
 import { formatStock } from '@/lib/packs';
 import { GroupedInventory } from '@/components/inventory/GroupedInventory';
@@ -32,6 +33,7 @@ interface InventoryItem {
   barcode?: string | null;
   boxBarcode?: string | null;
   factoryCode?: string | null;
+  extraBarcodes?: ExtraBarcode[];
   genericName?: string | null;
   color?: string | null;
   size?: string | null;
@@ -64,6 +66,7 @@ export default function InventoryPage() {
   const [selectedStatus, setSelectedStatus] = useState('');
   const [sortBy, setSortBy] = useState<'name' | 'code' | 'price' | 'quantity'>('name');
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
+  const [editExtras, setEditExtras] = useState<ExtraBarcode[]>([]);
   const [showCategoriesModal, setShowCategoriesModal] = useState(false);
   const [formData, setFormData] = useState({
     code: '',
@@ -215,6 +218,7 @@ export default function InventoryPage() {
           barcode: formData.barcode,
           boxBarcode: formData.boxBarcode,
           factoryCode: formData.factoryCode,
+          extraBarcodes: editExtras,
           genericName: formData.genericName,
           color: formData.color,
           size: formData.size,
@@ -434,6 +438,7 @@ export default function InventoryPage() {
                   value={formData.factoryCode}
                   onChange={(e) => setFormData({ ...formData, factoryCode: e.target.value })}
                 />
+                <BarcodeList value={editExtras} onChange={setEditExtras} />
                 <Input
                   label="Marca"
                   placeholder="Ej.: Bic"
@@ -568,6 +573,7 @@ export default function InventoryPage() {
                         <div>
                           {item.code}
                           {item.barcode && item.barcode !== item.code && <span className="block text-xs font-normal text-gray-500 tabular">{item.barcode}</span>}
+                          {(item.extraBarcodes?.length ?? 0) > 0 && <span className="block text-xs font-normal text-gray-500">+{item.extraBarcodes!.length} {item.extraBarcodes!.length === 1 ? 'código más' : 'códigos más'}</span>}
                         </div>
                       </td>
                       <td data-label="Imagen" className={`py-4 px-4 ${item.image ? '' : 'stack-skip'}`}>
@@ -607,6 +613,7 @@ export default function InventoryPage() {
                           variant="primary"
                           onClick={() => {
                             setEditingItem(item);
+                            setEditExtras((item.extraBarcodes ?? []).map((b) => ({ code: b.code, kind: b.kind })));
                             setFormData({
                               code: item.code,
                               name: item.name,
