@@ -168,6 +168,7 @@ model RestockRequest {
   inventoryItemId   String
   quantityRequested Int
   status            String   @default("pending") // pending | approved | rejected | completed
+  kind              String   @default("restock") // restock | devolucion
   createdById       String
   approvedById      String?
   approvedAt        DateTime?

@@ -190,10 +190,13 @@ export function QuickProduct({ token, categories, onSaved, onClose }: { token: s
           {extra('presentation', 'Presentación')}
           <Input label="Stock mínimo (avisa si baja de aquí; vacío = 10)" placeholder="10" type="number" min={0} inputMode="numeric" value={form.minStockLevel} onChange={(e) => set({ minStockLevel: e.target.value })} />
           <StockFields value={{ quantity: form.quantity, unitsPerPack: form.unitsPerPack, packName: form.packName }} onChange={(v) => set(v)} />
+          {extra('boxBarcode', 'Código de barras de la caja')}
+          <BarcodeList value={extras} onChange={setExtras} />
+          {extra('factoryCode', 'Código de fabricante')}
         </div>
 
         <details className="rounded-lg border border-blue-100 bg-[#F3F7FF] px-4 py-2">
-          <summary className="min-h-10 cursor-pointer py-2 text-sm font-semibold text-[#1D4ED8]">Más datos (opcional): precio, categoría, más códigos de barras, foto</summary>
+          <summary className="min-h-10 cursor-pointer py-2 text-sm font-semibold text-[#1D4ED8]">Más datos (opcional): precio, categoría, foto</summary>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-3">
             <div>
               <label htmlFor="quick-category" className="mb-1.5 block text-sm font-semibold text-gray-900">Categoría</label>
@@ -202,9 +205,6 @@ export function QuickProduct({ token, categories, onSaved, onClose }: { token: s
               </select>
             </div>
             <Input label="Precio unitario" type="number" min={0} step="0.01" inputMode="decimal" placeholder="0.00" value={form.unitPrice} onChange={(e) => set({ unitPrice: e.target.value })} />
-            {extra('boxBarcode', 'Código de barras de la caja')}
-            <BarcodeList value={extras} onChange={setExtras} />
-            {extra('factoryCode', 'Código de fabricante')}
             <Input label="Código interno (se completa solo)" maxLength={40} autoComplete="off" value={form.code} onChange={(e) => set({ code: e.target.value })} />
             {extra('genericName', 'Producto genérico (para agrupar)')}
             {extra('color', 'Color')}

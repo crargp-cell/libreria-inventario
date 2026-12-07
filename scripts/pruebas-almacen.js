@@ -396,6 +396,26 @@ function moneyKeys(value, path = '', found = []) {
     check('El supervisor los edita; el encargado y el vendedor no', (await req('PATCH', `/api/inventory/${many.json.id}`, T.sup, { extraBarcodes: [] })).status === 200 && (await Promise.all([T.enc, T.v1].map((t) => req('PATCH', `/api/inventory/${many.json.id}`, t, { extraBarcodes: [{ code: '9', kind: 'unit' }] })))).every((r) => r.status === 403));
     await prisma.inventoryItem.delete({ where: { id: many.json.id } });
     check('Al borrar el producto se borran sus códigos', (await prisma.productBarcode.count({ where: { inventoryItemId: many.json.id } })) === 0);
+
+    // ---------- Entradas: restock o devolución ----------
+    S('Entradas: restock o devolución');
+    const ret = pens[2];
+    const before4 = await qty(ret.id);
+    const dev = { inventoryItemId: ret.id, quantity: 4, kind: 'devolucion', idempotencyKey: key() };
+    const [g1, g2] = await Promise.all([req('POST', '/api/restock/direct', T.sup, dev), req('POST', '/api/restock/direct', T.sup, dev)]);
+    check('Registra una devolución una sola vez y suma el stock', [g1.status, g2.status].sort().join() === '200,201' && (await qty(ret.id)) === before4 + 4, `${g1.status}/${g2.status}`);
+    const stored = await prisma.restockRequest.findMany({ where: { inventoryItemId: ret.id }, orderBy: { createdAt: 'desc' }, take: 1 });
+    check('Queda guardada como devolución', stored[0]?.kind === 'devolucion' && stored[0].status === 'approved');
+    const rs = await req('POST', '/api/restock/direct', T.sa, { inventoryItemId: ret.id, quantity: 2, idempotencyKey: key() });
+    check('Sin indicar el tipo es restock', rs.status === 201 && (await prisma.restockRequest.findFirst({ where: { inventoryItemId: ret.id }, orderBy: { createdAt: 'desc' } })).kind === 'restock');
+    check('Un tipo desconocido se rechaza (400) y no suma', (await req('POST', '/api/restock/direct', T.sa, { inventoryItemId: ret.id, quantity: 1, kind: 'regalo', idempotencyKey: key() })).status === 400 && (await qty(ret.id)) === before4 + 6);
+    check('La misma clave con otro tipo => 409', (await req('POST', '/api/restock/direct', T.sup, { ...dev, kind: 'restock' })).status === 409 && (await qty(ret.id)) === before4 + 6);
+    const hq = (qs) => req('GET', `/api/movements?take=100&q=${encodeURIComponent(run)}&${qs}`, T.sa);
+    const devs = (await hq('type=devolucion')).json, rest = (await hq('type=entrada')).json;
+    check('El historial separa devoluciones de restock', devs.movements.some((m) => m.itemId === ret.id && m.dispatchedQty === 4 && m.type === 'devolucion') && !rest.movements.some((m) => m.type === 'devolucion') && rest.movements.some((m) => m.itemId === ret.id && m.dispatchedQty === 2));
+    check('Los totales distinguen devoluciones', devs.units.devolucion >= 4 && typeof rest.units.entrada === 'number');
+    check('Las entradas de antes siguen siendo restock', (await prisma.restockRequest.count({ where: { kind: 'restock' } })) > 0);
+    check('El encargado no registra devoluciones (403)', (await req('POST', '/api/restock/direct', T.enc, { ...dev, idempotencyKey: key() })).status === 403);
   } catch (e) {
     console.error('EXCEPCIÓN', e);
     check('excepción: ' + e.message, false);

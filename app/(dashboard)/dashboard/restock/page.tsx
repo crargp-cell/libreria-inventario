@@ -15,6 +15,7 @@ interface RestockRequest {
   inventoryItemId: string;
   quantityRequested: number;
   status: string;
+  kind?: string;
   createdAt: string;
   createdBy?: { name: string };
   approvedBy?: { name: string };
@@ -110,7 +111,7 @@ export default function RestockPage() {
       <div className="mb-6 sm:mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl sm:text-4xl font-bold text-[#0B1B4D] mb-1">Entradas y restock</h1>
-          <p className="text-gray-600">Busca o escanea un producto, escribe cuánto ingresa y el stock aumenta en el momento.</p>
+          <p className="text-gray-600">Elige si es restock o devolución, busca o escanea el producto, escribe cuánto ingresa y el stock aumenta en el momento.</p>
         </div>
       </div>
 
@@ -128,6 +129,7 @@ export default function RestockPage() {
               <thead>
                 <tr className="border-b border-gray-200">
                   <th className="text-left py-3 px-4 font-semibold text-gray-900">Producto</th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-900">Tipo</th>
                   <th className="text-left py-3 px-4 font-semibold text-gray-900">Cantidad</th>
                   <th className="text-left py-3 px-4 font-semibold text-gray-900">Estado</th>
                   <th className="text-left py-3 px-4 font-semibold text-gray-900">Registrado por</th>
@@ -142,6 +144,7 @@ export default function RestockPage() {
                       <td data-label="Producto" className="py-3 px-4 text-sm text-gray-900">
                         {req.inventoryItem?.name || req.inventoryItemId}
                       </td>
+                      <td data-label="Tipo" className="py-3 px-4 text-sm text-gray-900">{label(req.kind ?? 'restock')}</td>
                       <td data-label="Cantidad" className="py-3 px-4 text-sm text-gray-900">{req.quantityRequested} piezas</td>
                       <td data-label="Estado" className="py-3 px-4">{getStatusBadge(req.status)}</td>
                       <td data-label="Registrado por" className="py-3 px-4 text-sm text-gray-600">{req.createdBy?.name}</td>
@@ -172,7 +175,7 @@ export default function RestockPage() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-gray-500">
+                    <td colSpan={7} className="py-8 text-center text-gray-500">
                       Todavía no hay entradas
                     </td>
                   </tr>

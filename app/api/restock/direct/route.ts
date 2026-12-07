@@ -18,6 +18,8 @@ export async function POST(req: NextRequest) {
     const quantity = toInt(body.quantity, 1, 1_000_000);
     if (typeof inventoryItemId !== 'string' || !inventoryItemId) throw new HttpError(400, 'Elige un producto');
     if (quantity === null) throw new HttpError(400, 'La cantidad debe ser un entero de 1 o más');
+    const kind = body.kind === undefined ? 'restock' : body.kind;
+    if (kind !== 'restock' && kind !== 'devolucion') throw new HttpError(400, 'El tipo debe ser restock o devolución');
     if (typeof key !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(key)) throw new HttpError(400, 'Falta la clave de la operación');
 
     // La clave forma el identificador de la entrada: repetir la misma operación no puede sumar dos veces
@@ -28,7 +30,7 @@ export async function POST(req: NextRequest) {
         const found = await tx.inventoryItem.findUnique({ where: { id: inventoryItemId }, select: { hidden: true } });
         if (!found || found.hidden) throw new HttpError(404, 'Producto no encontrado');
         await tx.restockRequest.create({
-          data: { id, inventoryItemId, quantityRequested: quantity, status: 'approved', createdById: user.userId, approvedById: user.userId, approvedAt: new Date() },
+          data: { id, inventoryItemId, quantityRequested: quantity, kind, status: 'approved', createdById: user.userId, approvedById: user.userId, approvedAt: new Date() },
         });
         const item = await tx.inventoryItem.update({
           where: { id: inventoryItemId },
@@ -40,7 +42,7 @@ export async function POST(req: NextRequest) {
     } catch (e) {
       if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
       const previous = await prisma.restockRequest.findUnique({ where: { id } });
-      if (!previous || previous.createdById !== user.userId || previous.inventoryItemId !== inventoryItemId) {
+      if (!previous || previous.createdById !== user.userId || previous.inventoryItemId !== inventoryItemId || previous.kind !== kind) {
         throw new HttpError(409, 'Esa operación ya fue registrada con otros datos');
       }
       duplicate = true;

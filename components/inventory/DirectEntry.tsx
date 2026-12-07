@@ -33,6 +33,8 @@ export function DirectEntry({ token, onAdded }: { token: string; onAdded: () => 
   const [quantity, setQuantity] = useState('');
   const [byPack, setByPack] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Restock (ingreso de mercadería) o devolución; se conserva al registrar varias seguidas
+  const [kind, setKind] = useState<'restock' | 'devolucion'>('restock');
   const searchRef = useRef<HTMLInputElement>(null);
   const quantityRef = useRef<HTMLInputElement>(null);
   const key = useRef(operationKey());
@@ -120,9 +122,9 @@ export function DirectEntry({ token, onAdded }: { token: string; onAdded: () => 
     }
     setSaving(true);
     try {
-      const res = await api(token, '/api/restock/direct', { inventoryItemId: selected.id, quantity: units, idempotencyKey: key.current });
+      const res = await api(token, '/api/restock/direct', { inventoryItemId: selected.id, quantity: units, kind, idempotencyKey: key.current });
       notify(
-        res.duplicate ? 'Esa entrada ya estaba registrada' : `+${units} piezas de ${res.item.name}. Stock: ${formatStock(res.item)}`,
+        res.duplicate ? 'Esa entrada ya estaba registrada' : `${kind === 'devolucion' ? 'Devolución' : 'Restock'}: +${units} piezas de ${res.item.name}. Stock: ${formatStock(res.item)}`,
         res.duplicate ? 'warning' : 'success'
       );
       setSelected(null);
@@ -137,6 +139,21 @@ export function DirectEntry({ token, onAdded }: { token: string; onAdded: () => 
 
   return (
     <Card title="Añadir al inventario" className="mb-6">
+      <fieldset className="mb-4">
+        <legend className="mb-1.5 text-sm font-semibold text-gray-900">Tipo de entrada</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {([['restock', 'Restock', 'Ingreso de mercadería'], ['devolucion', 'Devolución', 'Producto que regresa']] as const).map(([value, title, help]) => (
+            <label key={value} className={`flex cursor-pointer items-start gap-2 rounded-lg border-2 bg-white p-3 transition-[border-color] duration-150 ${kind === value ? 'border-[#1D4ED8]' : 'border-gray-200 hover:border-gray-300'}`}>
+              <input type="radio" name="entry-kind" className="mt-1 size-4 accent-[#1D4ED8]" checked={kind === value} onChange={() => { setKind(value); key.current = operationKey(); }} />
+              <span>
+                <span className="block text-sm font-semibold text-gray-900">{title}</span>
+                <span className="block text-xs text-gray-600">{help}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       <form onSubmit={submitSearch}>
         <label htmlFor="entry-search" className="mb-1.5 block text-sm font-semibold text-gray-900">Buscar o escanear el producto</label>
         <input
@@ -217,7 +234,7 @@ export function DirectEntry({ token, onAdded }: { token: string; onAdded: () => 
             </p>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="submit" isLoading={saving}>Añadir al inventario</Button>
+            <Button type="submit" isLoading={saving}>{kind === 'devolucion' ? 'Registrar devolución' : 'Añadir al inventario'}</Button>
             <Button type="button" variant="secondary" disabled={saving} onClick={() => { setSelected(null); searchRef.current?.focus(); }}>Cancelar</Button>
           </div>
         </form>

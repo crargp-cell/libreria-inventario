@@ -51,7 +51,7 @@ export default function HistoryPage() {
   const [page, setPage] = useState(0);
   const [rows, setRows] = useState<Movement[] | null>(null);
   const [total, setTotal] = useState(0);
-  const [units, setUnits] = useState({ venta: 0, reposicion: 0, entrada: 0 });
+  const [units, setUnits] = useState({ venta: 0, reposicion: 0, entrada: 0, devolucion: 0 });
   const [people, setPeople] = useState<{ requesters: Person[]; handlers: Person[] }>({ requesters: [], handlers: [] });
   const [openId, setOpenId] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
@@ -96,7 +96,7 @@ export default function HistoryPage() {
     <div>
       <div className="mb-6">
         <h1 className="text-2xl sm:text-4xl font-bold text-[#0B1B4D] mb-1">Historial de movimientos</h1>
-        <p className="text-gray-600">Solicitudes, salidas a venta, salidas a reposición y entradas al almacén.</p>
+        <p className="text-gray-600">Solicitudes, salidas a venta, salidas a reposición y entradas y devoluciones al almacén.</p>
       </div>
 
       <Card className="mb-4">
@@ -113,14 +113,14 @@ export default function HistoryPage() {
             <label htmlFor="h-to" className="mb-1 block text-sm font-semibold text-gray-900">Hasta</label>
             <input id="h-to" type="date" className={field} value={filters.to} onChange={(e) => set('to', e.target.value)} />
           </div>
-          {select('type', 'Tipo de salida', [['venta', label('venta')], ['reposicion', label('reposicion')], ['solicitud', 'Sin despacho'], ['entrada', 'Entrada al almacén']])}
+          {select('type', 'Tipo de salida', [['venta', label('venta')], ['reposicion', label('reposicion')], ['solicitud', 'Sin despacho'], ['entrada', 'Entrada (restock)'], ['devolucion', 'Devolución']])}
           {select('status', 'Estado de solicitud', ['pending', 'approved', 'partially_dispatched', 'dispatched', 'rejected', 'cancelled'].map((s) => [s, label(s)] as [string, string]))}
           {select('requesterId', 'Solicitante',people.requesters.map((p) => [p.id, p.name] as [string, string]))}
           {select('handlerId', 'Encargado', people.handlers.map((p) => [p.id, p.name] as [string, string]))}
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
           <p className="text-gray-700 tabular">
-            {total} registros · A venta: <strong>{units.venta}</strong> · A reposición: <strong>{units.reposicion}</strong> · Entradas: <strong>{units.entrada}</strong> unidades
+            {total} registros · A venta: <strong>{units.venta}</strong> · A reposición: <strong>{units.reposicion}</strong> · Restock: <strong>{units.entrada}</strong> · Devoluciones: <strong>{units.devolucion}</strong> unidades
           </p>
           <Button size="sm" variant="ghost" onClick={() => { setFilters(EMPTY); setPage(0); }}>Limpiar filtros</Button>
         </div>
@@ -152,7 +152,7 @@ export default function HistoryPage() {
                             {requestCode(m.requestNumber)}{m.dispatchNumber ? ` · D#${m.dispatchNumber}` : ''}
                           </button>
                         )}
-                        {m.type !== 'entrada' && <StatusBadge status={m.status} />}
+                        {m.type !== 'entrada' && m.type !== 'devolucion' && <StatusBadge status={m.status} />}
                       </div>
                     </td>
                     <td data-label="Producto" className="py-3 px-3">
@@ -165,7 +165,7 @@ export default function HistoryPage() {
                       <div>
                         <div>Solicitada: {m.requestedQty}</div>
                         <div>Aprobada: {m.approvedQty ?? '—'}</div>
-                        <div className="font-semibold text-gray-900">{m.type === 'entrada' ? 'Ingresada' : 'Despachada'}: {m.dispatchedQty ?? '—'}</div>
+                        <div className="font-semibold text-gray-900">{m.type === 'entrada' || m.type === 'devolucion' ? 'Ingresada' : 'Despachada'}: {m.dispatchedQty ?? '—'}</div>
                       </div>
                     </td>
                     <td data-label="Personas" className="py-3 px-3 text-sm text-gray-700">
@@ -179,7 +179,7 @@ export default function HistoryPage() {
                       <div>
                         <div>Solicitud: {dateTime(m.requestedAt)}</div>
                         <div>Aprobación: {dateTime(m.approvedAt)}</div>
-                        <div>{m.type === 'entrada' ? 'Ingreso' : 'Despacho'}: {dateTime(m.dispatchedAt)}</div>
+                        <div>{m.type === 'entrada' || m.type === 'devolucion' ? 'Ingreso' : 'Despacho'}: {dateTime(m.dispatchedAt)}</div>
                       </div>
                     </td>
                     <td data-label="Observaciones" className="py-3 px-3 text-xs text-gray-600 max-w-56 break-words">

@@ -30,7 +30,7 @@ const MOVEMENTS = Prisma.sql`
   LEFT JOIN "Dispatch" d ON d.id = di."dispatchId"
   LEFT JOIN "User" disp ON disp.id = d."dispatchedById"
   UNION ALL
-  SELECT rr.id, 'entrada', NULL, NULL, NULL,
+  SELECT rr.id, CASE WHEN rr.kind = 'devolucion' THEN 'devolucion' ELSE 'entrada' END, NULL, NULL, NULL,
          i.id, i.name, i.code, i.supplier, concat_ws(' · ', i.color, i.size, i.model, i.presentation),
          rr."quantityRequested", rr."quantityRequested", rr."quantityRequested",
          'completed',
@@ -46,7 +46,7 @@ const MOVEMENTS = Prisma.sql`
   WHERE rr.status = 'approved'
 `;
 
-const TYPES = ['venta', 'reposicion', 'solicitud', 'entrada'];
+const TYPES = ['venta', 'reposicion', 'solicitud', 'entrada', 'devolucion'];
 
 // Fechas en hora de Bolivia (UTC-4, sin horario de verano)
 function dayStart(value: string | null, addDays = 0): Date | null {
@@ -87,11 +87,12 @@ export async function GET(req: NextRequest) {
       prisma.$queryRaw<unknown[]>`
         SELECT * FROM (${MOVEMENTS}) m ${where}
         ORDER BY m.date DESC, m.id LIMIT ${take} OFFSET ${skip}`,
-      prisma.$queryRaw<{ total: number; venta: number; reposicion: number; entrada: number }[]>`
+      prisma.$queryRaw<{ total: number; venta: number; reposicion: number; entrada: number; devolucion: number }[]>`
         SELECT COUNT(*)::int AS total,
                coalesce(SUM(m."dispatchedQty") FILTER (WHERE m.type = 'venta'), 0)::int AS venta,
                coalesce(SUM(m."dispatchedQty") FILTER (WHERE m.type = 'reposicion'), 0)::int AS reposicion,
-               coalesce(SUM(m."dispatchedQty") FILTER (WHERE m.type = 'entrada'), 0)::int AS entrada
+               coalesce(SUM(m."dispatchedQty") FILTER (WHERE m.type = 'entrada'), 0)::int AS entrada,
+               coalesce(SUM(m."dispatchedQty") FILTER (WHERE m.type = 'devolucion'), 0)::int AS devolucion
         FROM (${MOVEMENTS}) m ${where}`,
       prisma.user.findMany({
         where: { stockRequests: { some: {} } },

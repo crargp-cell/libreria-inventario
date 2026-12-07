@@ -20,6 +20,7 @@ export function TypeBadge({ type }: { type: string }) {
     venta: 'bg-blue-100 text-blue-800',
     reposicion: 'bg-violet-100 text-violet-800',
     entrada: 'bg-emerald-100 text-emerald-800',
+    devolucion: 'bg-amber-100 text-amber-800',
     solicitud: 'bg-gray-100 text-gray-700',
   };
   return (

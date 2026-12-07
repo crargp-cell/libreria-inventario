@@ -24,6 +24,8 @@ const labels: Record<string, string> = {
   reposicion: 'Salida a reposición',
   solicitud: 'Solicitud',
   entrada: 'Entrada',
+  restock: 'Restock',
+  devolucion: 'Devolución',
 };
 
 export function label(value: string): string {
