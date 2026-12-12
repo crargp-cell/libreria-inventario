@@ -416,6 +416,40 @@ function moneyKeys(value, path = '', found = []) {
     check('Los totales distinguen devoluciones', devs.units.devolucion >= 4 && typeof rest.units.entrada === 'number');
     check('Las entradas de antes siguen siendo restock', (await prisma.restockRequest.count({ where: { kind: 'restock' } })) > 0);
     check('El encargado no registra devoluciones (403)', (await req('POST', '/api/restock/direct', T.enc, { ...dev, idempotencyKey: key() })).status === 403);
+
+    // ---------- Dar de baja ----------
+    S('Dar de baja y reactivar');
+    const code0 = `77099${run}`;
+    const make = (name) => req('POST', '/api/inventory', T.sup, { code: code0, barcode: code0, name: `${name} ${run}`, categoryId: cat.id, quantity: 6, unitPrice: 2 });
+    const old = (await make('Baja original')).json;
+    check('Mientras está activo, el código está ocupado (409)', (await make('Otro igual')).status === 409);
+    for (const [who, token, status] of [['Encargado', T.enc, 403], ['Vendedor', T.v1, 403], ['Sin sesión', null, 401]]) {
+      check(`${who} no puede dar de baja (${status})`, (await req('POST', `/api/inventory/${old.id}/deactivate`, token, {})).status === status);
+    }
+    const order = (await req('POST', '/api/requests', T.v1, { items: [{ inventoryItemId: old.id, quantity: 1 }] })).json;
+    check('Con un pedido sin terminar no se da de baja (409)', (await req('POST', `/api/inventory/${old.id}/deactivate`, T.sup, {})).status === 409);
+    await req('POST', `/api/requests/${order.id}/cancel`, T.v1);
+    check('El supervisor lo da de baja', (await req('POST', `/api/inventory/${old.id}/deactivate`, T.sup, {})).status === 200 && (await req('POST', `/api/inventory/${old.id}/deactivate`, T.sup, {})).status === 404);
+    check('No aparece en inventario, catálogo ni pedidos', !(await req('GET', `/api/inventory?q=${code0}`, T.sa)).json.items.length && !(await req('GET', `/api/catalog?q=${code0}`, T.v1)).json.items.length && (await req('POST', '/api/requests', T.v1, { items: [{ inventoryItemId: old.id, quantity: 1 }] })).status === 404);
+    check('No se puede editar ni sumarle stock', (await req('PATCH', `/api/inventory/${old.id}`, T.sa, { quantity: 99 })).status === 404 && (await req('POST', '/api/restock/direct', T.sa, { inventoryItemId: old.id, quantity: 1, idempotencyKey: key() })).status === 404 && (await qty(old.id)) === 6);
+    const only = await req('GET', `/api/inventory?deactivated=1&q=${code0}`, T.sa);
+    check('El superadmin lo ve entre los dados de baja', only.json.items.length === 1 && only.json.items[0].id === old.id);
+    for (const [who, token] of [['Admin o supervisor', T.sup], ['Encargado', T.enc]]) {
+      check(`${who} no ve los dados de baja (403)`, (await req('GET', '/api/inventory?deactivated=1', token)).status === 403);
+    }
+    check('Solo el superadmin reactiva', (await req('POST', `/api/inventory/${old.id}/reactivate`, T.sup, {})).status === 403);
+    const replacement = await make('Baja reemplazo');
+    check('Se puede volver a registrar con el mismo código', replacement.status === 201 && replacement.json.code === code0);
+    const back = await req('POST', `/api/inventory/${old.id}/reactivate`, T.sa, {});
+    check('Al reactivar con el código ya usado recibe uno parecido, sin error', back.status === 200 && back.json.renamed && back.json.code === `${code0}-2`, JSON.stringify(back.json));
+    await req('POST', `/api/inventory/${old.id}/deactivate`, T.sa, {});
+    await req('POST', `/api/inventory/${replacement.json.id}/deactivate`, T.sa, {});
+    check('Se pueden dar de baja dos con el mismo código', (await req('GET', `/api/inventory?deactivated=1&q=${code0}`, T.sa)).json.total === 2);
+    const last = await make('Baja tercera');
+    check('Y registrar un tercero sin "código ocupado"', last.status === 201);
+    await req('POST', `/api/inventory/${last.json.id}/deactivate`, T.sa, {});
+    const clean = await req('POST', `/api/inventory/${replacement.json.id}/reactivate`, T.sa, {});
+    check('Si el código está libre, se recupera el original', clean.json.code === code0 && !clean.json.renamed);
   } catch (e) {
     console.error('EXCEPCIÓN', e);
     check('excepción: ' + e.message, false);

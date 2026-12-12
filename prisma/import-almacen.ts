@@ -14,6 +14,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createHash } from 'crypto';
 import { inferPack } from '../lib/packs';
+import { retiredCode } from '../lib/products';
 
 const root = path.join(__dirname, '..');
 const args = process.argv.slice(2);
@@ -130,6 +131,7 @@ async function main() {
   if (APPLY && !migrated) throw new Error('Primero aplica las migraciones en esta base (prisma migrate deploy)');
 
   const db = await prisma.inventoryItem.findMany({
+    where: { hidden: false }, // los dados de baja no se tocan ni se reactivan
     select: {
       id: true, code: true, name: true, supplier: true, description: true, minStockLevel: true, unitPrice: true, quantity: true,
       ...(migrated ? { barcode: true } : {}),
@@ -236,7 +238,9 @@ async function main() {
         for (let i = 0; i < removable.length; i += 2000) {
           await tx.inventoryItem.deleteMany({ where: { id: { in: removable.slice(i, i + 2000).map((d) => d.id) } } });
         }
-        await tx.inventoryItem.updateMany({ where: { id: { in: withHistory.map((d) => d.id) } }, data: { quantity: 0, status: 'out_of_stock', hidden: true } });
+        for (const d of withHistory) {
+          await tx.inventoryItem.update({ where: { id: d.id }, data: { quantity: 0, status: 'out_of_stock', hidden: true, code: retiredCode(d.code, d.id) } });
+        }
       }
       for (const r of updates) {
         const current = match.get(r.line)!;

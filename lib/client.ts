@@ -22,7 +22,7 @@ export function operationKey(): string {
     : `op-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-export const requestCode = (n: number) => `SOL-${String(n).padStart(5, '0')}`;
+export { requestCode } from './codes';
 
 export const dateTime = (value?: string | null) =>
   value

@@ -4,6 +4,12 @@ export const ATTRIBUTE_FIELDS = ['genericName', 'color', 'size', 'model', 'prese
 /** Códigos del producto: siempre texto, nunca números. */
 export const CODE_FIELDS = ['barcode', 'boxBarcode', 'factoryCode'] as const;
 
+// Al dar de baja un producto, su código interno (único) se aparta con esta marca para que
+// se pueda volver a registrar uno nuevo con el mismo código de barras sin "código ocupado".
+const RETIRED = '~baja~';
+export const retiredCode = (code: string, id: string) => `${originalCode(code)}${RETIRED}${id.slice(-8)}`;
+export const originalCode = (code: string) => code.split(RETIRED)[0];
+
 export const BARCODE_KINDS = ['unit', 'box'] as const;
 export const MAX_EXTRA_BARCODES = 20;
 

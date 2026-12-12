@@ -9,7 +9,7 @@ import { notify } from '@/components/ui/Toast';
 import { DispatchTypePicker, type DispatchType } from './DispatchTypePicker';
 import { api, operationKey, requestCode } from '@/lib/client';
 import { detailsText } from '@/lib/products';
-import { packSingular } from '@/lib/packs';
+import { formatStock, packSingular } from '@/lib/packs';
 
 interface CatalogItem {
   id: string;
@@ -36,6 +36,8 @@ interface Line {
 }
 
 const PAGE = 12;
+/** Stock del almacén como en el inventario: "23 paquetes + 1 pieza". */
+const stockText = (i: CatalogItem) => formatStock({ quantity: i.stock ?? 0, unitsPerPack: i.unitsPerPack, packName: i.packName });
 const unitsOf = (l: Line) => (parseInt(l.quantity) || 0) * (l.byPack ? l.item.unitsPerPack : 1);
 const subtitle = (i: CatalogItem) => [i.supplier, detailsText(i), i.description].filter(Boolean).join(' · ');
 
@@ -95,7 +97,7 @@ export function NewRequest({ token, onSent, direct = false }: { token: string; o
       }
       const missing = lines.find(short);
       if (missing) {
-        notify(`Stock insuficiente de ${missing.item.name}: hay ${missing.item.stock} disponibles`, 'warning');
+        notify(`Stock insuficiente de ${missing.item.name}: hay ${stockText(missing.item)} disponibles`, 'warning');
         return;
       }
       const units = lines.reduce((s, l) => s + unitsOf(l), 0);
@@ -171,7 +173,7 @@ export function NewRequest({ token, onSent, direct = false }: { token: string; o
                     </p>
                     <div className="mt-1">
                       <Badge variant={item.available ? 'success' : 'default'}>
-                        {!item.available ? 'Sin stock' : direct && item.stock !== undefined ? `En almacén: ${item.stock}` : 'Disponible'}
+                        {!item.available ? 'Sin stock' : direct && item.stock !== undefined ? `En almacén: ${stockText(item)}` : 'Disponible'}
                       </Badge>
                     </div>
                   </div>
@@ -205,6 +207,38 @@ export function NewRequest({ token, onSent, direct = false }: { token: string; o
       )}
 
       <Card id="tu-solicitud" title={`${listTitle} (${lines.length})`} className="lg:col-span-2 h-fit lg:sticky lg:top-0 max-lg:mb-16">
+        {/* Los botones van arriba para no tener que bajar toda la lista */}
+        <div className="mb-4 border-b border-blue-100 pb-4">
+        <label htmlFor="request-note" className="mb-1.5 block text-sm font-semibold text-gray-900">
+          {direct ? 'Observación (opcional)' : 'Observación o justificación (opcional)'}
+        </label>
+        <textarea
+          id="request-note"
+          rows={2}
+          maxLength={500}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder={direct ? 'Ej.: entregado a la tienda para el mostrador' : 'Ej.: los clientes están pidiendo bolígrafos azules'}
+          className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-[#1D4ED8]"
+        />
+        <Button className="mt-3 w-full" isLoading={sending} disabled={lines.length === 0} onClick={() => send()}>
+          {direct ? 'Guardar orden' : 'Enviar solicitud al almacén'}
+        </Button>
+
+        {direct && (
+          <>
+            <p className="mt-2 text-xs text-gray-600">El stock no cambia hasta que completes la orden desde la pestaña Órdenes.</p>
+            <div className="mt-4 rounded-xl bg-[#F3F7FF] p-3">
+              <p className="mb-3 text-sm text-gray-600">¿La salida es ahora mismo? Elige el tipo y regístrala en un solo paso.</p>
+              <DispatchTypePicker value={type} onChange={setType} />
+              <Button variant="secondary" className="mt-3 w-full" disabled={sending || lines.length === 0} onClick={() => send(true)}>
+                Registrar salida ahora
+              </Button>
+            </div>
+          </>
+        )}
+        </div>
+
         {lines.length === 0 ? (
           <p className="py-6 text-center text-gray-500">Agrega productos desde el catálogo.</p>
         ) : (
@@ -245,40 +279,12 @@ export function NewRequest({ token, onSent, direct = false }: { token: string; o
                   )}
                   {l.byPack && <span className="text-sm text-gray-600">= {unitsOf(l)} piezas</span>}
                 </div>
-                {short(l) && <p className="mt-1 text-sm font-semibold text-red-600">Solo hay {l.item.stock} en almacén</p>}
+                {short(l) && <p className="mt-1 text-sm font-semibold text-red-600">Solo hay {stockText(l.item)} en almacén</p>}
               </li>
             ))}
           </ul>
         )}
 
-        <label htmlFor="request-note" className="mt-4 mb-1.5 block text-sm font-semibold text-gray-900">
-          {direct ? 'Observación (opcional)' : 'Observación o justificación (opcional)'}
-        </label>
-        <textarea
-          id="request-note"
-          rows={3}
-          maxLength={500}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder={direct ? 'Ej.: entregado a la tienda para el mostrador' : 'Ej.: los clientes están pidiendo bolígrafos azules'}
-          className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-[#1D4ED8]"
-        />
-        <Button className="mt-3 w-full" isLoading={sending} disabled={lines.length === 0} onClick={() => send()}>
-          {direct ? 'Guardar orden' : 'Enviar solicitud al almacén'}
-        </Button>
-
-        {direct && (
-          <>
-            <p className="mt-2 text-xs text-gray-600">El stock no cambia hasta que completes la orden desde la pestaña Órdenes.</p>
-            <div className="mt-5 border-t border-blue-100 pt-4">
-              <p className="mb-3 text-sm text-gray-600">¿La salida es ahora mismo? Elige el tipo y regístrala en un solo paso.</p>
-              <DispatchTypePicker value={type} onChange={setType} />
-              <Button variant="secondary" className="mt-3 w-full" disabled={sending || lines.length === 0} onClick={() => send(true)}>
-                Registrar salida ahora
-              </Button>
-            </div>
-          </>
-        )}
       </Card>
     </div>
   );

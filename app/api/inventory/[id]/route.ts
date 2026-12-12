@@ -27,7 +27,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const body = await readJson(req, 4_000_000);
 
     const current = await prisma.inventoryItem.findUnique({ where: { id } });
-    if (!current) {
+    if (!current || current.hidden) {
       return NextResponse.json({ error: 'Item not found' }, { status: 404 });
     }
 

@@ -58,6 +58,8 @@ El stock baja **solo** al confirmar un despacho, dentro de una transacción que 
 | Reportes | – | sin valores monetarios | ✔ | ✔ |
 | Crear y editar productos (y stock), categorías, entradas, ventas anteriores | – | – | ✔ | ✔ |
 | Usuarios y auditoría | – | – | – | ✔ |
+| Dar de baja productos | – | – | ✔ | ✔ |
+| Ver y reactivar los dados de baja | – | – | – | solo superadmin |
 
 ## 6. Cómo se usa
 

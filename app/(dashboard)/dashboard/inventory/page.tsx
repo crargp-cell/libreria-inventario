@@ -16,6 +16,8 @@ import { BarcodeList, type ExtraBarcode } from '@/components/inventory/BarcodeLi
 import { resizeImage } from '@/lib/image';
 import { formatStock } from '@/lib/packs';
 import { GroupedInventory } from '@/components/inventory/GroupedInventory';
+import { DeactivatedList } from '@/components/inventory/DeactivatedList';
+import { api } from '@/lib/client';
 import { MANAGERS, MONEY, has } from '@/lib/auth/roles';
 
 interface InventoryItem {
@@ -55,7 +57,13 @@ export default function InventoryPage() {
   const { token, user } = useAuth();
   const canEdit = has(MANAGERS, user?.role);
   const showPrices = has(MONEY, user?.role);
-  const [view, setView] = useState<'detail' | 'grouped'>('detail');
+  const [view, setView] = useState<'detail' | 'grouped' | 'deactivated'>('detail');
+  const isSuperadmin = user?.role === 'superadmin';
+  const tabs: ['detail' | 'grouped' | 'deactivated', string][] = [
+    ['detail', 'Inventario detallado'],
+    ['grouped', 'Inventario generalizado'],
+    ...(isSuperadmin ? [['deactivated', 'Dados de baja'] as ['deactivated', string]] : []),
+  ];
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [filteredItems, setFilteredItems] = useState<InventoryItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -260,6 +268,19 @@ export default function InventoryPage() {
     }
   };
 
+  const deactivate = async (item: InventoryItem) => {
+    if (!token) return;
+    const stock = formatStock({ quantity: item.quantity, unitsPerPack: item.unitsPerPack, packName: item.packName });
+    if (!confirm(`¿Dar de baja "${item.name}"? Tiene ${stock} en stock. Dejará de aparecer en el inventario, los pedidos y los reportes; solo el superadmin podrá verlo y reactivarlo.`)) return;
+    try {
+      await api(token, `/api/inventory/${item.id}/deactivate`, {});
+      notify('Producto dado de baja');
+      fetchInventory();
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const variantMap: Record<string, any> = {
       in_stock: 'success',
@@ -295,8 +316,8 @@ export default function InventoryPage() {
         </div>
       </div>
 
-      <div className="mb-5 inline-flex rounded-xl border border-blue-100 bg-white p-1" role="tablist" aria-label="Modalidad de inventario">
-        {([['detail', 'Inventario detallado'], ['grouped', 'Inventario generalizado']] as const).map(([key, text]) => (
+      <div className="mb-5 flex w-fit max-w-full flex-wrap rounded-xl border border-blue-100 bg-white p-1" role="tablist" aria-label="Modalidad de inventario">
+        {tabs.map(([key, text]) => (
           <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}
             className={`min-h-11 rounded-lg px-4 text-sm font-semibold transition-[background-color,color] duration-150 ${view === key ? 'bg-[#1D4ED8] text-white' : 'text-gray-700 hover:bg-[#E4ECFF]'}`}>
             {text}
@@ -305,6 +326,7 @@ export default function InventoryPage() {
       </div>
 
       {view === 'grouped' && token && <GroupedInventory token={token} />}
+      {view === 'deactivated' && isSuperadmin && token && <DeactivatedList token={token} />}
       {view === 'detail' && (<>
 
       {/* Búsqueda y Filtros */}
@@ -388,6 +410,11 @@ export default function InventoryPage() {
             </div>
 
             <form onSubmit={handleUpdateItem} className="space-y-4">
+              {/* También arriba: el formulario es largo */}
+              <div className="flex flex-wrap gap-3">
+                <Button type="submit" variant="primary">Guardar Cambios</Button>
+                <Button type="button" variant="secondary" onClick={() => setEditingItem(null)}>Cancelar</Button>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Input
                   label="Código"
@@ -637,6 +664,9 @@ export default function InventoryPage() {
                           }}
                         >
                           Editar
+                        </Button>
+                        <Button size="sm" variant="ghost" className="ml-2 !text-red-600" onClick={() => deactivate(item)}>
+                          Dar de baja
                         </Button>
                       </td>
                       )}

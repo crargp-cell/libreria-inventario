@@ -32,7 +32,12 @@ export async function GET(req: NextRequest) {
     const take = Math.min(100, Math.max(1, parseInt(searchParams.get('take') || '20') || 20));
 
     // Construir filtro
-    const where: any = { hidden: false };
+    // Los dados de baja solo los puede pedir el superadmin
+    const deactivated = searchParams.get('deactivated') === '1';
+    if (deactivated && payload.role !== 'superadmin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    const where: any = { hidden: deactivated };
     if (categoryId) where.categoryId = categoryId;
     if (status) where.status = status;
     if (searchParams.get('inStock') === '1') where.quantity = { gt: 0 };

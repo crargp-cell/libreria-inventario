@@ -149,6 +149,11 @@ export function QuickProduct({ token, categories, onSaved, onClose }: { token: s
         }}
         className="space-y-4"
       >
+        {/* También arriba: así no hay que bajar hasta el final para guardar */}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" isLoading={saving}>Guardar y agregar otro</Button>
+          <Button type="button" variant="secondary" disabled={saving} onClick={() => save(false)}>Guardar y cerrar</Button>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="md:col-span-2">
             <Input

@@ -187,6 +187,30 @@ export function RequestDetail({ id, token, user, onClose, onChanged }: Props) {
               )}
             </dl>
 
+            {(canReview || canDispatch) && (
+              <div className="rounded-xl border border-blue-100 bg-[#F3F7FF] p-4 space-y-3">
+                {canDispatch && <DispatchTypePicker value={type} onChange={setType} />}
+                <div>
+                  <label htmlFor="warehouse-note" className="mb-1.5 block text-sm font-semibold text-gray-900">Observación del encargado (opcional)</label>
+                  <textarea id="warehouse-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
+                    className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:border-[#1D4ED8]" />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {canReview && (
+                    <>
+                      <Button isLoading={busy} onClick={() => run('approve', { note: note.trim() || undefined, items: data.items.map((i) => ({ itemId: i.id, approvedQty: approved[i.id] === '' ? 0 : Number(approved[i.id]) })) }, 'Solicitud aprobada. El stock se descontará al despachar.')}>
+                        Aprobar
+                      </Button>
+                      <Button variant="danger" disabled={busy} onClick={() => confirm('¿Rechazar esta solicitud?') && run('reject', { note: note.trim() || undefined }, 'Solicitud rechazada')}>
+                        Rechazar
+                      </Button>
+                    </>
+                  )}
+                  {canDispatch && <Button isLoading={busy} onClick={confirmDispatch}>{own ? 'Completar salida' : 'Confirmar despacho'}</Button>}
+                </div>
+              </div>
+            )}
+
             <div className="overflow-x-auto">
               <table className="w-full stack">
                 <thead>
@@ -215,7 +239,7 @@ export function RequestDetail({ id, token, user, onClose, onChanged }: Props) {
                         <td data-label="Despachado" className="py-3 px-3 tabular text-gray-900">{item.dispatchedQty}</td>
                         {item.stock !== undefined && (
                           <td data-label="En almacén" className={`py-3 px-3 tabular ${short ? 'font-semibold text-red-600' : 'text-gray-900'}`}>
-                            {item.stock}{short ? ' (insuficiente)' : ''}
+                            {formatStock({ quantity: item.stock, unitsPerPack: item.unitsPerPack, packName: item.packName })}{short ? ' (insuficiente)' : ''}
                           </td>
                         )}
                         {canReview && (
@@ -236,30 +260,6 @@ export function RequestDetail({ id, token, user, onClose, onChanged }: Props) {
                 </tbody>
               </table>
             </div>
-
-            {(canReview || canDispatch) && (
-              <div className="rounded-xl border border-blue-100 bg-[#F3F7FF] p-4 space-y-3">
-                {canDispatch && <DispatchTypePicker value={type} onChange={setType} />}
-                <div>
-                  <label htmlFor="warehouse-note" className="mb-1.5 block text-sm font-semibold text-gray-900">Observación del encargado (opcional)</label>
-                  <textarea id="warehouse-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:border-[#1D4ED8]" />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {canReview && (
-                    <>
-                      <Button isLoading={busy} onClick={() => run('approve', { note: note.trim() || undefined, items: data.items.map((i) => ({ itemId: i.id, approvedQty: approved[i.id] === '' ? 0 : Number(approved[i.id]) })) }, 'Solicitud aprobada. El stock se descontará al despachar.')}>
-                        Aprobar
-                      </Button>
-                      <Button variant="danger" disabled={busy} onClick={() => confirm('¿Rechazar esta solicitud?') && run('reject', { note: note.trim() || undefined }, 'Solicitud rechazada')}>
-                        Rechazar
-                      </Button>
-                    </>
-                  )}
-                  {canDispatch && <Button isLoading={busy} onClick={confirmDispatch}>{own ? 'Completar salida' : 'Confirmar despacho'}</Button>}
-                </div>
-              </div>
-            )}
 
             {data.dispatches.length > 0 && (
               <div>
